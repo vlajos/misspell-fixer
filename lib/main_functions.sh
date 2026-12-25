@@ -175,9 +175,7 @@ function execute_prefiltering {
     "$file_lister_function"\
         "$previously_matched_files"|\
         grep -Fvx -f "$tmpfile.git.ignore"|\
-        while read -r filename; do
-            printf '%s\0' "$filename"
-        done >"$file_list"
+        tr '\n' '\0' >"$file_list"
     $prefilter_progress_function <"$file_list"
 
     local patterns=$tmpfile.prepared.grep.patterns
@@ -270,19 +268,21 @@ function iterate_through_prefiltered_files {
         -f 1\
         "$iteration_tmp_file.matches.all"|\
     sort -u >"$iteration_tmp_file.matched_files"
+    # The file names are passed as arguments (not as part of the command
+    # string), so the shell never interprets them.
+    tr '\n' '\0' <"$iteration_tmp_file.matched_files"|\
     xargs\
-        <"$iteration_tmp_file.matched_files"\
+        -0\
         $cmd_part_parallelism\
-        -I '{}'\
         -n 1\
         $COVERAGE_WRAPPER\
         bash\
             -c$bash_arg\
-            "$loop_function\
-            $iteration_tmp_file.matches.all\
-            $iteration_tmp_file.sed.matched_rules\
-            '{}'\
-            1"
+            '"$1" "$2" "$3" "$4" 1'\
+            _\
+            "$loop_function"\
+            "$iteration_tmp_file.matches.all"\
+            "$iteration_tmp_file.sed.matched_rules"
     rm "$iteration_tmp_file.sed.matched_rules"
     if [[ $opt_dots = 1 ]]; then
         echo >&2

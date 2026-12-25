@@ -95,6 +95,36 @@ testSpaceInFileName(){
     rm "$TEMP/work/0 0.txt" "$TEMP/expected/0 0.txt"
 }
 
+# A file name is data: it must not stop the run and it must not be
+# executed.
+testApostropheInFileName(){
+    mv $TEMP/work/0.txt "$TEMP/work/0'0.txt"
+    rm $TEMP/expected/0.txt
+    cp -a test/expecteds/0.txt "$TEMP/expected/0'0.txt"
+    cd $TEMP
+    $RUN -rn work
+    cd -
+    diff -ruwb $TEMP/expected/ $TEMP/work/
+    assertTrue 'Expected output differs.' $?
+    rm "$TEMP/work/0'0.txt" "$TEMP/expected/0'0.txt"
+}
+
+testShellSyntaxInFileName(){
+    local name="0\"';touch INJECTED;'\".txt"
+    mv $TEMP/work/0.txt "$TEMP/work/$name"
+    rm $TEMP/expected/0.txt
+    cp -a test/expecteds/0.txt "$TEMP/expected/$name"
+    cd $TEMP
+    $RUN work
+    $RUN -rn work
+    assertFalse 'The file name was executed.' "[ -e INJECTED ]"
+    rm -f INJECTED
+    cd -
+    diff -ruwb $TEMP/expected/ $TEMP/work/
+    assertTrue 'Expected output differs.' $?
+    rm "$TEMP/work/$name" "$TEMP/expected/$name"
+}
+
 testMultipleFileNames(){
     cp $TEMP/work/0.txt $TEMP/work/1.txt
     cp -a test/expecteds/0.txt $TEMP/expected/0.txt
@@ -388,6 +418,8 @@ suite(){
     suite_addTest testErrors
     suite_addTest testOnlyDir
     suite_addTest testSpaceInFileName
+    suite_addTest testApostropheInFileName
+    suite_addTest testShellSyntaxInFileName
     suite_addTest testMultipleFileNames
     suite_addTest testParallel
     suite_addTest testBackup
