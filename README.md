@@ -207,7 +207,7 @@ Proper `-w` (whole word) support requires grep version 2.28 or later.
 * sort
 * cut
 * cat, tr, comm, join (for narrowing the rules)
-* rm, cp, mv
+* rm, cp, mv, mktemp
 * xargs
 
 #### Optional Dependencies:

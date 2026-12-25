@@ -434,6 +434,20 @@ testIgnoreBinary(){
     done
 }
 
+# Each option announces itself under its own name.
+testOptionsAnnounceThemselves(){
+    cd $TEMP
+    TMP=$($RUN -b work 2>&1)
+    echo "$TMP"|grep -q '^misspell-fixer: -b Disable binary ignoring\.$'
+    assertTrue 'The -b option is not announced as -b.' $?
+    TMP=$($RUN -i work 2>&1)
+    echo "$TMP"|grep -q '^misspell-fixer: -i Disable scm dir ignoring\.$'
+    assertTrue 'The -i option is not announced as -i.' $?
+    echo "$TMP"|grep -q 'binary'
+    assertFalse 'The -i option talks about the binary files.' $?
+    cd -
+}
+
 testVerbose(){
     runAndCompareOutput -v verbose
 }
@@ -671,6 +685,7 @@ suite(){
     suite_addTest testKeepPermissionsNormal
     suite_addTest testKeepPermissionsFast
     suite_addTest testIgnoreBinary
+    suite_addTest testOptionsAnnounceThemselves
     suite_addTest testVerbose
     suite_addTest testDots
     suite_addTest testMNoChange

@@ -188,7 +188,7 @@ function process_command_arguments {
                 cmd_part_ignore_scm=''
             ;;
             b)
-                warning "-i Disable binary ignoring."
+                warning "-b Disable binary ignoring."
                 cmd_part_ignore_bin=''
             ;;
             G)
