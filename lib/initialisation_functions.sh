@@ -98,9 +98,19 @@ function initialise_variables {
 
     echo '/// ///' >"$tmpfile.git.ignore"
 
-    GREP=$((ugrep --version >/dev/null 2>&1 && echo 'ugrep') \
-        || (ggrep --version >/dev/null 2>&1 && echo 'ggrep') \
-        || echo 'grep')
+    # The quickest available grep is used, unless one is named.
+    if [[ -n $MISSPELL_FIXER_GREP ]]; then
+        GREP=$MISSPELL_FIXER_GREP
+        if ! command -v "$GREP" >/dev/null 2>&1; then
+            warning "The grep named in MISSPELL_FIXER_GREP ($GREP)"\
+                "is not available. => Exiting."
+            return 107
+        fi
+    else
+        GREP=$((ugrep --version >/dev/null 2>&1 && echo 'ugrep') \
+            || (ggrep --version >/dev/null 2>&1 && echo 'ggrep') \
+            || echo 'grep')
+    fi
     export GREP
 }
 
@@ -324,10 +334,19 @@ function handle_whitelist_configfile {
 }
 
 function check_grep_version {
+    local version_line
     local current_version
-    current_version=$($GREP --version|head -1|sed -e 's/.* //g')
+    version_line=$("$GREP" --version 2>/dev/null|head -1)
+    # the first number of the line: "grep (GNU grep) 3.7",
+    # "ugrep 3.7.2 x86_64-pc-linux-gnu +sse2 ..."
+    current_version=$(echo "$version_line"|\
+        sed -e 's/^[^0-9]*\([0-9][0-9.]*\).*/\1/')
     local required_version="2.28"
-    if printf '%s\n%s\n' "$required_version" "$current_version" | sort -VC
+    if [[ $version_line = ugrep* ]]; then
+        # The required version is the one of the GNU grep.
+        verbose "Your grep version is ugrep $current_version"\
+            "which is the quickest choice."
+    elif printf '%s\n%s\n' "$required_version" "$current_version" | sort -VC
     then
         verbose "Your grep version is $current_version"\
             "which is at least the optimal: $required_version."

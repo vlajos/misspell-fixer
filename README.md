@@ -59,6 +59,8 @@ with the larger rule sets the distinct words of the target files are collected f
 A GNU grep or an ugrep handles the smaller rule sets directly, because collecting the words has its own cost. Any other grep always works with narrowed rules.
 The `MISSPELL_FIXER_NARROW` environment variable overrides this choice: `1` always narrows the rules, `0` never does. (`0` needs a GNU grep or an ugrep.)
 
+The grep itself is chosen in this order: `ugrep`, `ggrep`, `grep`. The `MISSPELL_FIXER_GREP` environment variable names another one, for example `MISSPELL_FIXER_GREP=grep` keeps the system grep in use when an ugrep is installed too.
+
 #### File Filtering Options:
 
 * `-G` Respect `.gitignore` files (requires `git` command in PATH). This feature is experimental.
@@ -101,7 +103,7 @@ The script returns exit code `0` when no typos or errors are found or fixed.
 * `1-5` Typos found and processed. The return value indicates the number of processing iterations executed
 * `10` Help information successfully displayed
 * `11` Whitelist file successfully saved
-* `100+` Errors (invalid, missing, or conflicting options; no temporary directory)
+* `100+` Errors (invalid, missing, or conflicting options; no temporary directory; the named grep is not available)
 
 ### Usage Examples
 

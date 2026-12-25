@@ -531,9 +531,55 @@ testPatternsWithPunctuationNarrowed(){
 
 # Prefiltering without narrowing needs a GNU grep or an ugrep.
 directPrefilteringIsAvailable(){
+    if [[ -n $MISSPELL_FIXER_GREP ]]; then
+        "$MISSPELL_FIXER_GREP" --version 2>/dev/null|head -1|\
+            grep -q -e 'GNU grep' -e 'ugrep'
+        return
+    fi
     ugrep --version >/dev/null 2>&1 ||
         ggrep --version >/dev/null 2>&1 ||
         grep --version 2>/dev/null|head -1|grep -q 'GNU grep'
+}
+
+# A grep which leaves a mark when it is used.
+testGrepCanBeNamed(){
+    printf '#!/bin/sh\n: >%s\nexec grep "$@"\n' "$TEMP/named-grep.used"\
+        >$TEMP/named-grep
+    chmod +x $TEMP/named-grep
+    MISSPELL_FIXER_GREP=$TEMP/named-grep runAndCompare -rn 0
+    assertTrue 'The named grep was not used.' "[ -e $TEMP/named-grep.used ]"
+    rm -f $TEMP/named-grep $TEMP/named-grep.used
+
+    cd $TEMP
+    MISSPELL_FIXER_GREP=$TEMP/no-such-grep $RUN -rn work
+    assertSame 107 $?
+    cd -
+}
+
+# The argument is the first line of the output of grep --version.
+grepVersionCheckOutput(){
+    printf '#!/bin/sh\necho "%s"\n' "$1" >$TEMP/versioned-grep
+    chmod +x $TEMP/versioned-grep
+    # load the functions and their settings
+    $RUN -h >/dev/null
+    GREP=$TEMP/versioned-grep opt_verbose=1 check_grep_version 2>&1
+    rm $TEMP/versioned-grep
+}
+
+testGrepVersionCheck(){
+    TMP=$(grepVersionCheckOutput 'grep (GNU grep) 3.7')
+    assertSame 'misspell-fixer: Your grep version is 3.7 which is at least the optimal: 2.28.' "$TMP"
+    TMP=$(grepVersionCheckOutput 'grep (GNU grep) 2.5.1')
+    echo "$TMP"|grep -q 'Your grep version is 2.5.1 which is less than the optimal: 2.28.'
+    assertTrue 'An old GNU grep was accepted.' $?
+    TMP=$(grepVersionCheckOutput 'grep (BSD grep, GNU compatible) 2.6.0-FreeBSD')
+    echo "$TMP"|grep -q 'Your grep version is 2.6.0 which is less than the optimal: 2.28.'
+    assertTrue 'A BSD grep was accepted.' $?
+    # an ugrep does not end its version line with its version
+    TMP=$(grepVersionCheckOutput 'ugrep 3.7.2 x86_64-pc-linux-gnu +sse2 +pcre2_jit +zlib +zstd')
+    assertSame 'misspell-fixer: Your grep version is ugrep 3.7.2 which is the quickest choice.' "$TMP"
+    TMP=$(grepVersionCheckOutput 'ugrep 1.0.0 x86_64-pc-linux-gnu')
+    assertSame 'misspell-fixer: Your grep version is ugrep 1.0.0 which is the quickest choice.' "$TMP"
 }
 
 testNarrowingKeepsTheMatchList(){
@@ -640,6 +686,8 @@ suite(){
     suite_addTest testOneSidedWordBoundaries
     suite_addTest testOneSidedWordBoundariesNarrowed
     suite_addTest testPatternsWithPunctuationNarrowed
+    suite_addTest testGrepCanBeNamed
+    suite_addTest testGrepVersionCheck
     suite_addTest testDictionaryLintIgnoresTheLocale
     suite_addTest testDictionaryCheckReportsContradictions
     if directPrefilteringIsAvailable
