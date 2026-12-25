@@ -547,6 +547,31 @@ testNarrowingKeepsTheMatchList(){
     rm $TEMP/matches.direct $TEMP/matches.narrowed
 }
 
+# The linter of the dictionaries has to give the same files on every
+# machine, whatever the locale is.
+testDictionaryLintIgnoresTheLocale(){
+    local other_locale
+    other_locale=$(locale -a 2>/dev/null|grep -i -E '^en_(GB|US)\.utf-?8$'|head -1)
+    if [[ -z $other_locale ]]; then
+        echo 'No en_GB or en_US UTF-8 locale so we do not test the linter with it.'
+        return
+    fi
+    mkdir -p $TEMP/lint.c $TEMP/lint.other
+    set +f
+    cp dict/*.dict $TEMP/lint.c/
+    cp dict/*.dict $TEMP/lint.other/
+    set -f
+    LC_ALL=C util/lint-dicts.sh $TEMP/lint.c 2>/dev/null
+    assertTrue 'The linter failed.' $?
+    LC_ALL=$other_locale util/lint-dicts.sh $TEMP/lint.other 2>/dev/null
+    assertTrue "The linter failed with $other_locale." $?
+    diff -r $TEMP/lint.c $TEMP/lint.other >/dev/null
+    assertTrue "The linter gives different files with $other_locale." $?
+    LC_ALL=C sort -c $TEMP/lint.other/safe.0.dict
+    assertTrue 'The linted dictionary is not in the C order.' $?
+    rm -rf $TEMP/lint.c $TEMP/lint.other
+}
+
 suite(){
     export TEST_OUTPUT=$TEMP/output.default
     suite_addTest testWhitelist
@@ -587,6 +612,7 @@ suite(){
     suite_addTest testOneSidedWordBoundaries
     suite_addTest testOneSidedWordBoundariesNarrowed
     suite_addTest testPatternsWithPunctuationNarrowed
+    suite_addTest testDictionaryLintIgnoresTheLocale
     if directPrefilteringIsAvailable
     then
         suite_addTest testNarrowingKeepsTheMatchList
