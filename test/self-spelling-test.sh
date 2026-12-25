@@ -14,9 +14,17 @@ oneTimeTearDown(){
 }
 
 # copy code, but remove data which is not needed or we know it contains errors. ( like the dict )
+# In a git checkout only the tracked files are copied: the notes, patches
+# and build results lying around are not part of the code.
 setUp(){
     set +f
-    cp -a ./* $TEMP/self/
+    if git ls-files >/dev/null 2>&1 && [[ -n $(git ls-files|head -1) ]]; then
+        git ls-files -z|\
+            tar -cf - --null -T - 2>/dev/null|\
+            (cd $TEMP/self/ && tar -xf -)
+    else
+        cp -a ./* $TEMP/self/
+    fi
     rm -R $TEMP/self/dict/*.dict
     rm $TEMP/self/rules/*.sed
     rm -R $TEMP/self/test/expected/
