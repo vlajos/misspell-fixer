@@ -1,0 +1,47 @@
+name: Tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  tests:
+    name: ${{ matrix.os }} with ${{ matrix.grep }}
+    runs-on: ${{ matrix.os }}
+    continue-on-error: ${{ matrix.experimental }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            grep: grep
+            experimental: false
+          - os: ubuntu-latest
+            grep: ugrep
+            experimental: false
+          # The BSD grep and the other BSD tools of a Mac.
+          # It never ran yet, so it does not fail the workflow.
+          - os: macos-latest
+            grep: grep
+            experimental: true
+    env:
+      MISSPELL_FIXER_GREP: ${{ matrix.grep }}
+    steps:
+      - name: Check out the repo
+        uses: actions/checkout@v4
+
+      - name: Install the dependencies of the tests (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y shunit2 ugrep
+
+      - name: Install the dependencies of the tests (macOS)
+        if: runner.os == 'macOS'
+        run: brew install shunit2
+
+      - name: Run the tests
+        run: bash -c 'source test/tests.sh'
+
+      - name: Check the spelling of the project itself
+        run: test/self-spelling-test.sh
