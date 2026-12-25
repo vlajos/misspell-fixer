@@ -24,6 +24,7 @@ function initialise_variables {
     export opt_dots=0
     export bash_arg
 
+    export opt_gitignore=0
     export opt_whitelist_save=0
 
     export opt_whitelist_filename=".misspell-fixer.ignore"
@@ -94,6 +95,38 @@ function initialise_variables {
     export GREP
 }
 
+# Lists the files ignored by git under the targets, one per line, spelled
+# the same way as find prints them: with the target as their prefix.
+# Each target is asked in its own directory, so it does not matter
+# where the working directory is.
+function collect_git_ignored_files {
+    local target
+    local directory
+    local filename
+    for target in "${directories[@]}"; do
+        if [[ -d $target ]]; then
+            directory=$target
+            while [[ $directory = */ && $directory != / ]]; do
+                directory=${directory%/}
+            done
+            git -C "$target" ls-files -z\
+                --others --ignored --exclude-standard|\
+            tr '\0' '\n'|\
+            while IFS= read -r filename; do
+                printf '%s/%s\n' "${directory%/}" "$filename"
+            done
+        else
+            directory=.
+            if [[ $target = */* ]]; then
+                directory=${target%/*}
+            fi
+            if git -C "${directory:-/}" check-ignore -q "${target##*/}"; then
+                printf '%s\n' "$target"
+            fi
+        fi
+    done >>"$tmpfile.git.ignore"
+}
+
 function cleanup_temporary_files {
     if [[ -n $tmpdir ]]; then
         rm -rf "$tmpdir"
@@ -141,10 +174,7 @@ function process_command_arguments {
             ;;
             G)
                 warning "-G Respect .gitignore."
-                git ls-files --others --ignored --exclude-standard|\
-                while read -r filename; do
-                    printf './%s' "$filename"
-                done >"$tmpfile.git.ignore"
+                opt_gitignore=1
             ;;
             n)
                 warning "-n Disable backups."
@@ -230,6 +260,9 @@ function process_command_arguments {
     fi
 
     directories=( "$@" )
+    if [[ $opt_gitignore = 1 ]]; then
+        collect_git_ignored_files
+    fi
     cmd_part_ignore="(\
         -iname ${tmpdir##*/}\
         -o -iname $opt_whitelist_filename\

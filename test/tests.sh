@@ -250,6 +250,49 @@ testGitIgnoreRespected(){
     rm -rf $TEMP/work/.git/ $TEMP/work/.gitignore $TEMP/work/0.txt $TEMP/work/1.txt
 }
 
+# Two ignored files and a not ignored one in a repository at work/.
+# The arguments are the directory to start from and the targets.
+gitIgnoreRespectedWithTargets(){
+    local start=$1
+    shift
+    cd $TEMP/work/
+    git init
+    printf '0.txt\n2.txt\n' >.gitignore
+    cd -
+    cp test/stubs/0.txt $TEMP/work/0.txt
+    cp test/stubs/0.txt $TEMP/work/1.txt
+    cp test/stubs/0.txt $TEMP/work/2.txt
+    cd "$start"
+    $RUN -rnG "$@"
+    assertFalse $?
+    cd -
+    diff -ruwb test/stubs/0.txt $TEMP/work/0.txt
+    assertTrue 'Gitignore not respected (first file).' $?
+    diff -ruwb test/stubs/0.txt $TEMP/work/2.txt
+    assertTrue 'Gitignore not respected (second file).' $?
+    diff -ruwb test/expecteds/0.txt $TEMP/work/1.txt
+    assertTrue 'Fixing with gitignore enabled failed' $?
+    rm -rf $TEMP/work/.git/ $TEMP/work/.gitignore
+    rm $TEMP/work/0.txt $TEMP/work/1.txt $TEMP/work/2.txt
+}
+
+testGitIgnoreRespectedForMoreFiles(){
+    gitIgnoreRespectedWithTargets $TEMP/work .
+}
+
+testGitIgnoreRespectedFromOutside(){
+    gitIgnoreRespectedWithTargets $TEMP work
+}
+
+testGitIgnoreRespectedWithOtherSpellings(){
+    gitIgnoreRespectedWithTargets $TEMP ./work/
+    gitIgnoreRespectedWithTargets / $TEMP/work
+}
+
+testGitIgnoreRespectedForFileTargets(){
+    gitIgnoreRespectedWithTargets $TEMP work/0.txt work/1.txt work/2.txt
+}
+
 testNamefilter(){
     cp test/stubs/0.txt $TEMP/work/0.aaa
     cp test/stubs/0.txt $TEMP/work/0.yyy
@@ -486,6 +529,10 @@ suite(){
     then
         suite_addTest testGitIgnoreNotRespected
         suite_addTest testGitIgnoreRespected
+        suite_addTest testGitIgnoreRespectedForMoreFiles
+        suite_addTest testGitIgnoreRespectedFromOutside
+        suite_addTest testGitIgnoreRespectedWithOtherSpellings
+        suite_addTest testGitIgnoreRespectedForFileTargets
     else
         echo 'Git is not available so we do not test .gitignore related functionality.'
     fi
