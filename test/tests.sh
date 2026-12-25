@@ -125,6 +125,36 @@ testShellSyntaxInFileName(){
     rm "$TEMP/work/$name" "$TEMP/expected/$name"
 }
 
+# The temporary files do not belong to the working directory.
+testReadOnlyWorkingDirectory(){
+    mkdir $TEMP/readonly
+    chmod a-w $TEMP/readonly
+    cp -a test/expecteds/0.txt $TEMP/expected/
+    cd $TEMP/readonly
+    $RUN -rn ../work
+    assertFalse $?
+    cd -
+    diff -ruwb $TEMP/expected/ $TEMP/work/
+    assertTrue 'Expected output differs.' $?
+    chmod u+w $TEMP/readonly
+    rmdir $TEMP/readonly
+    assertTrue 'Something was left in the working directory.' $?
+}
+
+testNoTemporaryFilesAreLeftBehind(){
+    local tmp=$TEMP/tmp
+    mkdir $tmp
+    cd $TEMP
+    TMPDIR=$tmp $RUN -rn work
+    TMPDIR=$tmp $RUN -h >/dev/null
+    TMPDIR=$tmp $RUN -fs work
+    cd -
+    rmdir $tmp
+    assertTrue 'Temporary files were left behind.' $?
+    assertSame 'Something was left next to the target files.'\
+        '' "$(ls -A $TEMP/work|grep -v '^[^.]*\.txt$')"
+}
+
 testMultipleFileNames(){
     cp $TEMP/work/0.txt $TEMP/work/1.txt
     cp -a test/expecteds/0.txt $TEMP/expected/0.txt
@@ -420,6 +450,8 @@ suite(){
     suite_addTest testSpaceInFileName
     suite_addTest testApostropheInFileName
     suite_addTest testShellSyntaxInFileName
+    suite_addTest testReadOnlyWorkingDirectory
+    suite_addTest testNoTemporaryFilesAreLeftBehind
     suite_addTest testMultipleFileNames
     suite_addTest testParallel
     suite_addTest testBackup

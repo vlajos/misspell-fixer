@@ -101,7 +101,7 @@ The script returns exit code `0` when no typos or errors are found or fixed.
 * `1-5` Typos found and processed. The return value indicates the number of processing iterations executed
 * `10` Help information successfully displayed
 * `11` Whitelist file successfully saved
-* `100+` Parameter errors (invalid, missing, or conflicting options)
+* `100+` Errors (invalid, missing, or conflicting options; no temporary directory)
 
 ### Usage Examples
 

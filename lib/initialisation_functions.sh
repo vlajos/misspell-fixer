@@ -76,15 +76,28 @@ function initialise_variables {
 
     export directories
 
-    export tmpfile=.misspell-fixer.$$
+    # Every temporary file lives in one private directory outside of the
+    # working directory. (Except the work file and the backup of a target
+    # file: those have to stay next to the file itself.)
+    export tmpdir
+    if ! tmpdir=$(mktemp -d "${TMPDIR:-/tmp}/misspell-fixer.XXXXXX"); then
+        warning "Unable to create a temporary directory. => Exiting."
+        return 106
+    fi
+    export tmpfile=$tmpdir/tmp
 
-    echo '/// ///' >$tmpfile.git.ignore
-    trap 'rm -f $tmpfile.git.ignore' EXIT
+    echo '/// ///' >"$tmpfile.git.ignore"
 
     GREP=$((ugrep --version >/dev/null 2>&1 && echo 'ugrep') \
         || (ggrep --version >/dev/null 2>&1 && echo 'ggrep') \
         || echo 'grep')
     export GREP
+}
+
+function cleanup_temporary_files {
+    if [[ -n $tmpdir ]]; then
+        rm -rf "$tmpdir"
+    fi
 }
 
 function process_command_arguments {
@@ -131,7 +144,7 @@ function process_command_arguments {
                 git ls-files --others --ignored --exclude-standard|\
                 while read -r filename; do
                     printf './%s' "$filename"
-                done >$tmpfile.git.ignore
+                done >"$tmpfile.git.ignore"
             ;;
             n)
                 warning "-n Disable backups."
@@ -218,7 +231,7 @@ function process_command_arguments {
 
     directories=( "$@" )
     cmd_part_ignore="(\
-        -iname $tmpfile*\
+        -iname ${tmpdir##*/}\
         -o -iname $opt_whitelist_filename\
         -o -iname *.BAK\
         $cmd_part_ignore_scm $cmd_part_ignore_bin\

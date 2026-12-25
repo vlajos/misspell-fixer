@@ -18,9 +18,21 @@ source "${source_directory}/lib/initialisation_functions.sh"
 source "${source_directory}/lib/main_functions.sh"
 
 initialise_variables
-
-process_command_arguments "$@"
 retval=$?
+
+if [[ "$SHUNIT_VERSION" = "" ]]
+then
+    # An interrupted run has to clean up after itself too.
+    trap cleanup_temporary_files EXIT
+    trap 'exit 130' INT
+    trap 'exit 143' HUP TERM
+fi
+
+if [[ $retval == 0 ]]
+then
+    process_command_arguments "$@"
+    retval=$?
+fi
 
 if [[ $retval == 0 ]]
 then
@@ -46,23 +58,13 @@ then
     prepare_rules_for_prefiltering
     iterate_through_targets list_files_from_find 0 '' /dev/null
     retval=$?
-    rm -f\
-        "$tmpfile.prepared.sed.all_rules"\
-        "$tmpfile.prepared.keys"\
-        "$tmpfile.prepared.grep.patterns"\
-        "$tmpfile.prepared.grep.patterns.word_limited"\
-        "$tmpfile.prepared.grep.patterns.one_sided"\
-        "$tmpfile.prepared.narrow.word_limited.simple"\
-        "$tmpfile.prepared.narrow.word_limited.complex"\
-        "$tmpfile.prepared.narrow.patterns.simple"\
-        "$tmpfile.prepared.narrow.patterns.complex"\
-        "$tmpfile.prepared.narrow.one_sided.sed"\
-        "$tmpfile.git.ignore"
     if [[ $opt_debug = 1 ]]
     then
         set +x
     fi
 fi
+
+cleanup_temporary_files
 
 if [[ "$SHUNIT_VERSION" = "" ]]
 then

@@ -410,6 +410,9 @@ function decorate_one_iteration {
             "Skipping it."
         return 1
     fi
+    # Do not leave the work file behind when the run is interrupted.
+    workfile_to_clean=$workfile
+    trap 'rm -f "$workfile_to_clean"' EXIT
     cp -a "$filename" "$workfile"
     apply_rules_on_one_file\
         "$all_matches"\
