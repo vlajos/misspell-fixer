@@ -46,7 +46,18 @@ then
     prepare_rules_for_prefiltering
     iterate_through_targets list_files_from_find 0 '' /dev/null
     retval=$?
-    rm $tmpfile.prepared.grep.patterns $tmpfile.prepared.grep.patterns.word_limited $tmpfile.prepared.sed.all_rules $tmpfile.git.ignore
+    rm -f\
+        "$tmpfile.prepared.sed.all_rules"\
+        "$tmpfile.prepared.keys"\
+        "$tmpfile.prepared.grep.patterns"\
+        "$tmpfile.prepared.grep.patterns.word_limited"\
+        "$tmpfile.prepared.grep.patterns.one_sided"\
+        "$tmpfile.prepared.narrow.word_limited.simple"\
+        "$tmpfile.prepared.narrow.word_limited.complex"\
+        "$tmpfile.prepared.narrow.patterns.simple"\
+        "$tmpfile.prepared.narrow.patterns.complex"\
+        "$tmpfile.prepared.narrow.one_sided.sed"\
+        "$tmpfile.git.ignore"
     if [[ $opt_debug = 1 ]]
     then
         set +x

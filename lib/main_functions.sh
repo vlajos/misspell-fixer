@@ -1,24 +1,90 @@
 function prepare_rules_for_prefiltering {
+    local tab=$'\t'
     "$GREP"\
         -vh\
         'bin/sed'\
         $enabled_rules\
         >"$tmpfile.prepared.sed.all_rules"
-    "$GREP"\
-        '\\b'\
-        "$tmpfile.prepared.sed.all_rules"|\
-        sed\
-            -e 's/^s\///g'\
-            -e 's/\/.*g//g'\
-            -e 's/\\b//g'\
-            >"$tmpfile.prepared.grep.patterns.word_limited"
+    # The rule keys: the text between "s/" and the next "/".
+    sed\
+        -e 's/^s\///'\
+        -e 's/\/.*//'\
+        "$tmpfile.prepared.sed.all_rules"\
+        >"$tmpfile.prepared.keys"
+    # 1. substring rules: no \b at all.
     "$GREP"\
         -v '\\b'\
-        "$tmpfile.prepared.sed.all_rules"|\
-        sed\
-            -e 's/^s\///g'\
-            -e 's/\/.*g//g'\
-            >"$tmpfile.prepared.grep.patterns"
+        "$tmpfile.prepared.keys"\
+        >"$tmpfile.prepared.grep.patterns"
+    # 2. whole word rules: \b on both ends.
+    "$GREP"\
+        '^\\b.*\\b$'\
+        "$tmpfile.prepared.keys"|\
+        sed -e 's/\\b//g'\
+        >"$tmpfile.prepared.grep.patterns.word_limited"
+    # 3. one sided rules: \b on one end only. (The \b is kept.)
+    "$GREP"\
+        '\\b'\
+        "$tmpfile.prepared.keys"|\
+        "$GREP" -v '^\\b.*\\b$'\
+        >"$tmpfile.prepared.grep.patterns.one_sided"
+
+    decide_narrowing
+    if [[ $narrow = 1 ]]; then
+        # "simple" patterns consist of word characters only, so they can
+        # be looked up in the vocabulary of the target files.
+        # The few "complex" ones (with a hyphen or a space in them) can not.
+        "$GREP" -v '[^A-Za-z0-9_]' "$tmpfile.prepared.grep.patterns.word_limited"|\
+            LC_ALL=C sort -u >"$tmpfile.prepared.narrow.word_limited.simple"
+        # complex whole word patterns are keyed by their leading word:
+        "$GREP" '[^A-Za-z0-9_]' "$tmpfile.prepared.grep.patterns.word_limited"|\
+            sed -e "s/^\([A-Za-z0-9_]*\).*/\1${tab}&/"|\
+            LC_ALL=C sort -u >"$tmpfile.prepared.narrow.word_limited.complex"
+        "$GREP" -v '[^A-Za-z0-9_]' "$tmpfile.prepared.grep.patterns"\
+            >"$tmpfile.prepared.narrow.patterns.simple"
+        "$GREP" '[^A-Za-z0-9_]' "$tmpfile.prepared.grep.patterns"\
+            >"$tmpfile.prepared.narrow.patterns.complex"
+        # one sided rules become a sed script printing "token<TAB>key"
+        # for every vocabulary token they would change.
+        while IFS= read -r key; do
+            case $key in
+                '\b'*)
+                    key=${key#'\b'}
+                    printf '/^%s/{\nh\ns/$/%s%s/p\ng\n}\n' "$key" "$tab" "$key"
+                ;;
+                *)
+                    key=${key%'\b'}
+                    printf '/%s$/{\nh\ns/$/%s%s/p\ng\n}\n' "$key" "$tab" "$key"
+                ;;
+            esac
+        done <"$tmpfile.prepared.grep.patterns.one_sided"\
+            >"$tmpfile.prepared.narrow.one_sided.sed"
+    fi
+}
+
+# Narrowing: instead of searching the files for every rule, first collect
+# the vocabulary of the files (their distinct words), keep only the rules
+# which can match at least one of those words, and search the files only
+# for the remaining few. Collecting the vocabulary has a fixed cost, so
+# by default (auto) a GNU grep or an ugrep handles the small rule sets
+# directly. MISSPELL_FIXER_NARROW=1 or 0 forces one of the ways.
+function decide_narrowing {
+    local narrow_above=3000
+    narrow=${MISSPELL_FIXER_NARROW:-auto}
+    if [[ $narrow != 0 && $narrow != 1 ]]; then
+        narrow=1
+        if "$GREP" --version 2>/dev/null|\
+            head -1|\
+            "$GREP" -q -e 'GNU grep' -e 'ugrep'
+        then
+            local pattern_count
+            pattern_count=$(wc -l <"$tmpfile.prepared.keys")
+            if [[ $pattern_count -le $narrow_above ]]; then
+                narrow=0
+            fi
+        fi
+    fi
+    export narrow
 }
 
 function list_files_from_find {
@@ -45,47 +111,126 @@ function prefilter_progress_dots {
     done
 }
 
+function grep_file_list {
+    local file_list=$1
+    shift
+    xargs\
+        <"$file_list"\
+        -0\
+        $cmd_part_parallelism\
+        -n 100\
+        "$GREP"\
+            --text\
+            -noH\
+            "$@"
+}
+
+function narrow_rules_to_vocabulary {
+    local file_list=$1
+    local narrow_tmp=$2
+    local tab=$'\t'
+
+    xargs -0 cat <"$file_list" 2>/dev/null|\
+        LC_ALL=C tr -cs 'A-Za-z0-9_' '\n'|\
+        LC_ALL=C sort -u >"$narrow_tmp.vocabulary"
+
+    # whole word rules: the patterns which are words of the vocabulary.
+    LC_ALL=C comm -12\
+        "$narrow_tmp.vocabulary"\
+        "$tmpfile.prepared.narrow.word_limited.simple"\
+        >"$narrow_tmp.word_limited"
+    LC_ALL=C join -t "$tab"\
+        "$narrow_tmp.vocabulary"\
+        "$tmpfile.prepared.narrow.word_limited.complex"|\
+        cut -f 2 >>"$narrow_tmp.word_limited"
+    "$GREP" "^$tab" "$tmpfile.prepared.narrow.word_limited.complex"|\
+        cut -f 2 >>"$narrow_tmp.word_limited"
+
+    # substring rules: the patterns which are part of a vocabulary word.
+    cp "$tmpfile.prepared.narrow.patterns.complex" "$narrow_tmp.patterns"
+    if [[ -s "$tmpfile.prepared.narrow.patterns.simple" ]]; then
+        "$GREP" -F -o\
+            -f "$tmpfile.prepared.narrow.patterns.simple"\
+            "$narrow_tmp.vocabulary"|\
+            LC_ALL=C sort -u >>"$narrow_tmp.patterns"
+    fi
+
+    # one sided rules: "token<TAB>key" for each word they would change.
+    sed -n\
+        -f "$tmpfile.prepared.narrow.one_sided.sed"\
+        "$narrow_tmp.vocabulary"|\
+        LC_ALL=C sort -u >"$narrow_tmp.one_sided.map"
+    cut -f 1 "$narrow_tmp.one_sided.map"|\
+        LC_ALL=C sort -u >"$narrow_tmp.one_sided.tokens"
+}
+
 function execute_prefiltering {
     local file_lister_function=$1
     local iteration_tmp_file=$2
     local previously_matched_files=$3
+    local file_list=$iteration_tmp_file.file_list
+    local narrow_tmp=$iteration_tmp_file.narrow
+    local tab=$'\t'
 
     "$file_lister_function"\
         "$previously_matched_files"|\
         grep -Fvx -f "$tmpfile.git.ignore"|\
         while read -r filename; do
             printf '%s\0' "$filename"
-        done|\
-        tee\
-            >($prefilter_progress_function)\
-            >(xargs\
-                -0\
-                $cmd_part_parallelism\
-                -n 100\
-                "$GREP"\
-                    --text\
-                    -F\
-                    -noH\
-                    -f "$tmpfile.prepared.grep.patterns"\
-            )\
-            >(xargs\
-                -0\
-                $cmd_part_parallelism\
-                -n 100\
-                "$GREP"\
-                    --text\
-                    -F\
-                    -noH\
-                    -w\
-                    -f "$tmpfile.prepared.grep.patterns.word_limited"\
-            )\
-            >/dev/null\
-        |\
-    sort\
+        done >"$file_list"
+    $prefilter_progress_function <"$file_list"
+
+    local patterns=$tmpfile.prepared.grep.patterns
+    local patterns_word_limited=$tmpfile.prepared.grep.patterns.word_limited
+    if [[ $narrow = 1 ]]; then
+        narrow_rules_to_vocabulary "$file_list" "$narrow_tmp"
+        patterns=$narrow_tmp.patterns
+        patterns_word_limited=$narrow_tmp.word_limited
+    fi
+
+    if [[ -s $patterns ]]; then
+        grep_file_list "$file_list" -F -f "$patterns"\
+            >"$iteration_tmp_file.part.1" &
+    fi
+    if [[ -s $patterns_word_limited ]]; then
+        grep_file_list "$file_list" -F -w -f "$patterns_word_limited"\
+            >"$iteration_tmp_file.part.2" &
+    fi
+    if [[ $narrow = 1 ]]; then
+        if [[ -s $narrow_tmp.one_sided.tokens ]]; then
+            # find the words, then report them under the key of their rule.
+            grep_file_list "$file_list" -F -w -f "$narrow_tmp.one_sided.tokens"|\
+                sed -e "s/^\(.*:[0-9][0-9]*\):\([^:]*\)$/\2${tab}\1/"|\
+                LC_ALL=C sort|\
+                LC_ALL=C join -t "$tab" - "$narrow_tmp.one_sided.map"|\
+                sed -e "s/^[^${tab}]*${tab}\(.*\)${tab}\([^${tab}]*\)$/\1:\2/"\
+                >"$iteration_tmp_file.part.3" &
+        fi
+    elif [[ -s $tmpfile.prepared.grep.patterns.one_sided ]]; then
+        grep_file_list "$file_list" -E -f "$tmpfile.prepared.grep.patterns.one_sided"\
+            >"$iteration_tmp_file.part.3" &
+    fi
+    wait
+    cat\
+        "$iteration_tmp_file.part.1"\
+        "$iteration_tmp_file.part.2"\
+        "$iteration_tmp_file.part.3"\
+        2>/dev/null|\
+    LC_ALL=C sort\
         -u\
         |\
     "$GREP" ':' \
         >"$iteration_tmp_file.matches.all"
+    rm -f\
+        "$iteration_tmp_file.part.1"\
+        "$iteration_tmp_file.part.2"\
+        "$iteration_tmp_file.part.3"\
+        "$file_list"\
+        "$narrow_tmp.vocabulary"\
+        "$narrow_tmp.word_limited"\
+        "$narrow_tmp.patterns"\
+        "$narrow_tmp.one_sided.map"\
+        "$narrow_tmp.one_sided.tokens"
 }
 
 function apply_whitelist_on_prefiltered_list {

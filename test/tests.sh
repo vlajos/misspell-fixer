@@ -340,6 +340,44 @@ testWhitelistConflictWithDoubleWhitelist(){
     rm -rf $TEMP/.github $TEMP/.misspell-fixer.ignore
 }
 
+# The misspellings below are written in two pieces
+# to keep them hidden from the self spelling test.
+testOneSidedWordBoundaries(){
+    printf 'dif''erent indiferent\nxaddresse addresses\n' >$TEMP/work/1.txt
+    printf 'different indiferent\nxaddress addresses\n' >$TEMP/expected/1.txt
+    runAndCompare -rnu 0 u
+    rm $TEMP/work/1.txt $TEMP/expected/1.txt
+}
+
+testOneSidedWordBoundariesNarrowed(){
+    MISSPELL_FIXER_NARROW=1 testOneSidedWordBoundaries
+}
+
+testPatternsWithPunctuationNarrowed(){
+    printf 'greater t''hen carnagie-mellon\n' >$TEMP/work/1.txt
+    printf 'greater than carnegie-mellon\n' >$TEMP/expected/1.txt
+    MISSPELL_FIXER_NARROW=1 runAndCompare -rnV 0 V
+    rm $TEMP/work/1.txt $TEMP/expected/1.txt
+}
+
+# Prefiltering without narrowing needs a GNU grep or an ugrep.
+directPrefilteringIsAvailable(){
+    ugrep --version >/dev/null 2>&1 ||
+        ggrep --version >/dev/null 2>&1 ||
+        grep --version 2>/dev/null|head -1|grep -q 'GNU grep'
+}
+
+testNarrowingKeepsTheMatchList(){
+    cd $TEMP
+    MISSPELL_FIXER_NARROW=0 $RUN -vuRVD work 2>&1|grep '^work/' >$TEMP/matches.direct
+    MISSPELL_FIXER_NARROW=1 $RUN -vuRVD work 2>&1|grep '^work/' >$TEMP/matches.narrowed
+    cd -
+    assertTrue 'No matches found.' "[ -s $TEMP/matches.direct ]"
+    diff -u $TEMP/matches.direct $TEMP/matches.narrowed
+    assertTrue 'Narrowing changed the match list.' $?
+    rm $TEMP/matches.direct $TEMP/matches.narrowed
+}
+
 suite(){
     export TEST_OUTPUT=$TEMP/output.default
     suite_addTest testWhitelist
@@ -368,7 +406,18 @@ suite(){
         suite_addTest "testMainNormal$allarg"
         eval "testMainFast$allarg(){ runAndCompare -frn$allarg 0 $i; }"
         suite_addTest "testMainFast$allarg"
+        eval "testMainNarrowed$allarg(){ MISSPELL_FIXER_NARROW=1 runAndCompare -rn$allarg 0 $i; }"
+        suite_addTest "testMainNarrowed$allarg"
     done
+    suite_addTest testOneSidedWordBoundaries
+    suite_addTest testOneSidedWordBoundariesNarrowed
+    suite_addTest testPatternsWithPunctuationNarrowed
+    if directPrefilteringIsAvailable
+    then
+        suite_addTest testNarrowingKeepsTheMatchList
+    else
+        echo 'Neither GNU grep nor ugrep is available so we do not compare the narrowed prefiltering with the direct one.'
+    fi
     if command -v git >/dev/null 2>/dev/null
     then
         suite_addTest testGitIgnoreNotRespected

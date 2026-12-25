@@ -54,7 +54,10 @@ By default, approximately 100 carefully selected rules are enabled. Additional r
 * `-V` Enable very rare misspelling rules, primarily sourced from Wikipedia articles. Adds over 4,000 rules.
 * `-D` Enable rules derived from lintian.debian.org (git:ebac9a7). Adds approximately 2,300 rules.
 
-Processing performance decreases with additional rule sets enabled, though modern grep implementations significantly mitigate this impact.
+Processing performance decreases with additional rule sets enabled, though rule narrowing significantly mitigates this impact:
+with the larger rule sets the distinct words of the target files are collected first, and the files are searched only for the rules which can match at least one of those words.
+A GNU grep or an ugrep handles the smaller rule sets directly, because collecting the words has its own cost. Any other grep always works with narrowed rules.
+The `MISSPELL_FIXER_NARROW` environment variable overrides this choice: `1` always narrows the rules, `0` never does. (`0` needs a GNU grep or an ugrep.)
 
 #### File Filtering Options:
 
@@ -200,8 +203,8 @@ Proper `-w` (whole word) support requires grep version 2.28 or later.
 * grep (version 2.28+ recommended)
 * diff
 * sort
-* tee
 * cut
+* cat, tr, comm, join (for narrowing the rules)
 * rm, cp, mv
 * xargs
 
