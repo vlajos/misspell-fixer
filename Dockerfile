@@ -1,5 +1,5 @@
-FROM alpine:3.15
-MAINTAINER Lajos Veres <vlajos@gmail.com>
+FROM alpine:3.22
+LABEL maintainer="Lajos Veres <vlajos@gmail.com>"
 
 RUN apk --no-cache add bash grep sed findutils coreutils diffutils git ugrep
 
