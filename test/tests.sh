@@ -155,6 +155,72 @@ testNoTemporaryFilesAreLeftBehind(){
         '' "$(ls -A $TEMP/work|grep -v '^[^.]*\.txt$')"
 }
 
+# Puts a stand-in for a command of the run in $TEMP/blocked. It reports
+# its process id and then it blocks, so the run can be interrupted at a
+# known point.
+blockRunAt(){
+    mkdir -p $TEMP/blocked
+    printf '#!/bin/sh\necho $$ >%s\nexec sleep 60\n' "$TEMP/blocked/pid"\
+        >"$TEMP/blocked/$1"
+    chmod +x "$TEMP/blocked/$1"
+}
+
+waitUntilBlocked(){
+    local i=0
+    while [ ! -s $TEMP/blocked/pid ] && [ $i -lt 100 ]; do
+        sleep 0.1
+        i=$((i + 1))
+    done
+    [ -s $TEMP/blocked/pid ]
+}
+
+unblockRun(){
+    kill "$(cat $TEMP/blocked/pid)"
+    rm -rf $TEMP/blocked
+}
+
+testInterruptedRunCleansUp(){
+    local tmp=$TEMP/tmp
+    mkdir $tmp
+    blockRunAt find
+    cd $TEMP
+    PATH=$TEMP/blocked:$PATH TMPDIR=$tmp SHUNIT_VERSION=''\
+        bash "${RUN#. }" work 2>/dev/null &
+    local run=$!
+    waitUntilBlocked
+    assertTrue 'The run did not reach find.' $?
+    assertNotSame 'There is nothing to clean up.' '' "$(ls -A $tmp)"
+    kill -TERM $run
+    unblockRun
+    wait $run
+    assertSame 'The run was not stopped by the signal.' 143 $?
+    assertSame 'Something was left in the working directory.'\
+        '' "$(ls -A|grep '^\.misspell-fixer')"
+    cd -
+    rmdir $tmp
+    assertTrue 'Temporary files were left behind.' $?
+}
+
+testInterruptedFixLeavesNoWorkFile(){
+    # load the functions and their settings
+    $RUN -h >/dev/null
+    blockRunAt diff
+    : >$TEMP/empty
+    PATH=$TEMP/blocked:$PATH bash -c 'decorate_one_iteration "$@"' _\
+        $TEMP/empty $TEMP/empty $TEMP/work/0.txt 1 &
+    local fix=$!
+    waitUntilBlocked
+    assertTrue 'The fix did not reach diff.' $?
+    assertTrue 'There is no work file to clean up.'\
+        "[ -e $TEMP/work/0.txt.$fix ]"
+    kill -TERM $fix
+    unblockRun
+    wait $fix
+    assertFalse 'The work file was left behind.'\
+        "[ -e $TEMP/work/0.txt.$fix ]"
+    rm -f $TEMP/empty $TEMP/work/0.txt.$fix
+}
+
 testMultipleFileNames(){
     cp $TEMP/work/0.txt $TEMP/work/1.txt
     cp -a test/expecteds/0.txt $TEMP/expected/0.txt
@@ -495,6 +561,8 @@ suite(){
     suite_addTest testShellSyntaxInFileName
     suite_addTest testReadOnlyWorkingDirectory
     suite_addTest testNoTemporaryFilesAreLeftBehind
+    suite_addTest testInterruptedRunCleansUp
+    suite_addTest testInterruptedFixLeavesNoWorkFile
     suite_addTest testMultipleFileNames
     suite_addTest testParallel
     suite_addTest testBackup
