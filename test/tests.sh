@@ -347,7 +347,7 @@ testKeepPermissionsFast(){
 }
 
 testIgnoreBinary(){
-    tests=(gif jpg png gz zip rar)
+    tests=(gif jpg png gz zip rar so so.1 o pyc dll)
     for i in ${tests[*]}; do
         cp test/stubs/0.txt "$TEMP/work/0.$i"
     done

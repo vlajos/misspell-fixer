@@ -60,6 +60,15 @@ function initialise_variables {
         -o -iname *.tiff\
         -o -iname *.mp4\
         -o -iname *.jar\
+        -o -iname *.class\
+        -o -iname *.pyc\
+        -o -iname *.o\
+        -o -iname *.a\
+        -o -iname *.so\
+        -o -iname *.so.*\
+        -o -iname *.dylib\
+        -o -iname *.dll\
+        -o -iname *.exe\
         -o -iname yarn.lock\
         -o -iname package-lock.json\
         -o -iname composer.lock\
