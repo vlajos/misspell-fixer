@@ -1,6 +1,6 @@
 #!/usr/bin/make
 
-.PHONY: test prepare_environment coveralls
+.PHONY: test prepare_environment coveralls lint_dicts check_dicts
 
 all: lint_dicts $(wildcard rules/*.sed)
 
@@ -10,6 +10,11 @@ rules/%.sed: dict/%.dict
 
 lint_dicts:
 	./util/lint-dicts.sh
+
+# Reports the contradicting rules. It is not part of "all" until the
+# known ones are resolved.
+check_dicts:
+	./util/check-dicts.sh
 
 ifeq ($(wildcard /usr/local/bin/kcov),)
     KCOV_BIN = kcov

@@ -572,6 +572,34 @@ testDictionaryLintIgnoresTheLocale(){
     rm -rf $TEMP/lint.c $TEMP/lint.other
 }
 
+testDictionaryCheckReportsContradictions(){
+    mkdir $TEMP/check
+    printf 'aaa|bbb\n\\bccc\\b|ddd\n' >$TEMP/check/first.dict
+    printf 'eee|fff\n' >$TEMP/check/second.dict
+    TMP=$(util/check-dicts.sh $TEMP/check)
+    assertTrue 'Consistent dictionaries were rejected.' $?
+    assertSame 'Consistent dictionaries were reported.' '' "$TMP"
+
+    # the same typo with another correction, in another form
+    printf 'ccc|xxx\n' >>$TEMP/check/second.dict
+    TMP=$(util/check-dicts.sh $TEMP/check)
+    assertFalse 'Conflicting corrections were accepted.' $?
+    assertSame 'conflicting corrections: ccc: first.dict:ddd second.dict:xxx'\
+        "$TMP"
+
+    # a correction which is a typo of another rule
+    printf 'eee|fff\nggg|aaa\n' >$TEMP/check/second.dict
+    TMP=$(util/check-dicts.sh $TEMP/check)
+    assertFalse 'A correction which is a typo was accepted.' $?
+    assertSame 'correction is a listed typo: second.dict: ggg|aaa' "$TMP"
+
+    # the same rule twice is not a contradiction
+    printf 'eee|fff\naaa|bbb\n' >$TEMP/check/second.dict
+    util/check-dicts.sh $TEMP/check
+    assertTrue 'A repeated rule was rejected.' $?
+    rm -rf $TEMP/check
+}
+
 suite(){
     export TEST_OUTPUT=$TEMP/output.default
     suite_addTest testWhitelist
@@ -613,6 +641,7 @@ suite(){
     suite_addTest testOneSidedWordBoundariesNarrowed
     suite_addTest testPatternsWithPunctuationNarrowed
     suite_addTest testDictionaryLintIgnoresTheLocale
+    suite_addTest testDictionaryCheckReportsContradictions
     if directPrefilteringIsAvailable
     then
         suite_addTest testNarrowingKeepsTheMatchList
