@@ -394,6 +394,32 @@ function apply_rules_on_one_file {
 }
 export -f apply_rules_on_one_file
 
+# The diff of a dry run names its work file the same way as a real run
+# does: the name of the original file (as diff printed it, maybe quoted)
+# with the process id after it.
+function print_diff_of_dry_run {
+    local diff=$1
+    local tab=$'\t'
+    local newline=$'\n'
+    local original=${diff%%"$newline"*}
+    local rest=${diff#*"$newline"}
+    local workfile=${rest%%"$newline"*}
+    local name=${original#--- }
+    name=${name%%"$tab"*}
+    if [[ $name = *\" ]]; then
+        name=${name%\"}.$$\"
+    else
+        name=$name.$$
+    fi
+    if [[ $workfile = *"$tab"* ]]; then
+        name=$name$tab${workfile#*"$tab"}
+    fi
+    echo "$original"
+    echo "+++ $name"
+    echo "${rest#*"$newline"}"
+}
+export -f print_diff_of_dry_run
+
 function decorate_one_iteration {
     local all_matches=$1
     local sed_rules_matched=$2
@@ -402,7 +428,14 @@ function decorate_one_iteration {
     #local inplace=$4
 
     verbose "actual file: $filename"
-    local workfile=$filename.$$
+    # A real run replaces the file with its work file, so that has to be
+    # next to it. A dry run only compares them, and it must not write
+    # next to the file: the targets may be read-only.
+    local workfile_next_to_file=$filename.$$
+    local workfile=$workfile_next_to_file
+    if [[ $opt_real_run != 1 ]]; then
+        workfile=$tmpfile.workfile.$$
+    fi
     verbose "temp file: $workfile"
     if [[ -f $workfile ]]; then
         warning "Temp file ($workfile) for ($filename) already exists."\
@@ -412,7 +445,10 @@ function decorate_one_iteration {
     # Do not leave the work file behind when the run is interrupted.
     workfile_to_clean=$workfile
     trap 'rm -f "$workfile_to_clean"' EXIT
-    cp -a "$filename" "$workfile"
+    if [[ $opt_real_run = 1 ]]; then
+        # the fixed file keeps the permissions of the original one
+        cp -a "$filename" "$workfile"
+    fi
     apply_rules_on_one_file\
         "$all_matches"\
         "$sed_rules_matched"\
@@ -424,7 +460,11 @@ function decorate_one_iteration {
         rm "$workfile"
     else
         if [[ $opt_show_diff = 1 ]]; then
-            echo "$diff"
+            if [[ $opt_real_run = 1 ]]; then
+                echo "$diff"
+            else
+                print_diff_of_dry_run "$diff"
+            fi
         fi
         if [[ $opt_real_run = 1 ]]; then
             verbose "misspellings are fixed!"

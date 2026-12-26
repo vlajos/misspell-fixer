@@ -8,5 +8,5 @@ work/X.txt:X:succesful
 work/X.txt:X:lower then
 misspell-fixer: Iteration X: processing.
 misspell-fixer: actual file: work/X.txt
-misspell-fixer: temp file: work/X.txt.X
+misspell-fixer: temp file: TMPDIR/tmp.workfile.X
 misspell-fixer: Iteration X: done.

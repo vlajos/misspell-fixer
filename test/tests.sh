@@ -45,6 +45,7 @@ runAndCompareOutput(){
         -e 's/[0-9]\+/X/g' \
         -e 's/X -X$/X +X/g' \
         -e 's/ugrep/grep/g' \
+        -e 's#temp file: .*/misspell-fixer\.[^/]*/#temp file: TMPDIR/#' \
         "$TEST_OUTPUT" |\
     grep -v \
         -e kcov \
@@ -156,6 +157,28 @@ testReadOnlyWorkingDirectory(){
     assertTrue 'Something was left in the working directory.' $?
 }
 
+# A dry run does not write anything, so it has to work on targets which
+# are read-only, and it has to show the same diff there.
+testDryRunOnReadOnlyTargets(){
+    local normalise='s/[0-9][0-9]*/X/g'
+    cd $TEMP
+    $RUN -s work 2>$TEMP/writable.err|sed -e "$normalise" >$TEMP/writable.out
+    chmod -R a-w work
+    $RUN -s work 2>$TEMP/readonly.err|sed -e "$normalise" >$TEMP/readonly.out
+    assertSame 'The typos of the read-only files were not found.'\
+        1 "${PIPESTATUS[0]}"
+    chmod -R u+w work
+    cd -
+    assertTrue 'There is no diff to compare.' "[ -s $TEMP/writable.out ]"
+    diff -u $TEMP/writable.out $TEMP/readonly.out
+    assertTrue 'The diff of the read-only targets differs.' $?
+    diff -u $TEMP/writable.err $TEMP/readonly.err
+    assertTrue 'The messages of the read-only targets differ.' $?
+    diff -ruwb $TEMP/expected/ $TEMP/work/
+    assertTrue 'A dry run changed the targets.' $?
+    rm $TEMP/writable.out $TEMP/writable.err $TEMP/readonly.out $TEMP/readonly.err
+}
+
 testNoTemporaryFilesAreLeftBehind(){
     local tmp=$TEMP/tmp
     mkdir $tmp
@@ -221,7 +244,9 @@ testInterruptedFixLeavesNoWorkFile(){
     $RUN -h >/dev/null
     blockRunAt diff
     : >$TEMP/empty
-    PATH=$TEMP/blocked:$PATH bash -c 'decorate_one_iteration "$@"' _\
+    # (a real run: its work file is next to the file)
+    opt_real_run=1 PATH=$TEMP/blocked:$PATH\
+        bash -c 'decorate_one_iteration "$@"' _\
         $TEMP/empty $TEMP/empty $TEMP/work/0.txt 1 &
     local fix=$!
     waitUntilBlocked
@@ -750,6 +775,7 @@ suite(){
     suite_addTest testApostropheInFileName
     suite_addTest testShellSyntaxInFileName
     suite_addTest testReadOnlyWorkingDirectory
+    suite_addTest testDryRunOnReadOnlyTargets
     suite_addTest testNoTemporaryFilesAreLeftBehind
     suite_addTest testInterruptedRunCleansUp
     suite_addTest testInterruptedFixLeavesNoWorkFile
