@@ -120,6 +120,15 @@ function initialise_variables {
     grep_match_options=(--text -noH)
     if [[ $("$GREP" --version 2>/dev/null|head -1) = ugrep* ]]; then
         grep_match_options=(--text '--format=%f:%n:%o%~')
+        # An older ugrep (for example 3.7) can also count the lines wrong
+        # when it reads a file in more than one piece: a match after the
+        # first 256KB is reported one line later. It does not happen when
+        # the file is memory mapped, so that is asked for, if it is
+        # supported. (grep exits with 1 here: nothing matches.)
+        "$GREP" --mmap -q -e x /dev/null >/dev/null 2>&1
+        if [[ $? = 1 ]]; then
+            grep_match_options=("${grep_match_options[@]}" --mmap)
+        fi
     fi
 }
 

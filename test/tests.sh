@@ -706,6 +706,33 @@ testWordsOfTheResolvedContradictions(){
     rm $TEMP/work/1.txt $TEMP/expected/1.txt
 }
 
+# A file which an older ugrep (3.7) reads in more than one piece: it
+# reported the typo of the last line one line later, so that typo stayed
+# there. The two typos are 4KB from each other around the end of the
+# first 256KB, and the line ends are at the places which bring it out.
+testLineNumbersOfABigFile(){
+    local xs='head -c'
+    {
+        $xs 65511 /dev/zero; echo
+        $xs 65509 /dev/zero; echo
+        $xs 65512 /dev/zero; echo
+        $xs 61499 /dev/zero; printf 'atl''east'; $xs 4024 /dev/zero; echo
+        echo 'zz atl''east zz'
+    }|tr '\0' 'x' >$TEMP/work/1.txt
+    cd $TEMP
+    TMP=$($RUN -v work/1.txt 2>&1|grep '^work/1.txt:'|tr '\n' ' ')
+    assertSame 'The line numbers of the typos differ.'\
+        "$(printf 'work/1.txt:4:%s work/1.txt:5:%s ' 'atl''east' 'atl''east')"\
+        "$TMP"
+    $RUN -rn work/1.txt
+    assertSame 'The typos were not fixed in one iteration.' 1 $?
+    cd -
+    assertSame 'A typo stayed in the file.' 0\
+        "$(grep -c 'atl''east' $TEMP/work/1.txt)"
+    assertSame 'zz at least zz' "$(tail -1 $TEMP/work/1.txt)"
+    rm $TEMP/work/1.txt
+}
+
 # Prefiltering without narrowing needs a GNU grep or an ugrep.
 directPrefilteringIsAvailable(){
     if [[ -n $MISSPELL_FIXER_GREP ]]; then
@@ -949,6 +976,7 @@ suite(){
     suite_addTest testWordsOfTheResolvedContradictions
     suite_addTest testMoreTyposInOneLine
     suite_addTest testMoreTyposInOneLineNarrowed
+    suite_addTest testLineNumbersOfABigFile
     suite_addTest testGrepCanBeNamed
     suite_addTest testGrepVersionCheck
     suite_addTest testDictionaryLintIgnoresTheLocale
