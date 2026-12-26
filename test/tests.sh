@@ -615,6 +615,23 @@ testMoreTyposInOneLineNarrowed(){
     MISSPELL_FIXER_NARROW=1 moreTyposInOneLine
 }
 
+# Rules which contradicted each other: the default rules turned these
+# words into other typos (the first two lost their last letter, the last
+# one got a second s).
+testWordsOfTheResolvedContradictions(){
+    printf 'pre''ceed pre''ceeds pre''ceeding pre''ceeded\n' >$TEMP/work/1.txt
+    printf 'expre''sssion expre''sssions\n' >>$TEMP/work/1.txt
+    printf 'precede precedes preceding preceded\n' >$TEMP/expected/1.txt
+    printf 'expression expressions\n' >>$TEMP/expected/1.txt
+    cd $TEMP
+    $RUN -rn work/1.txt
+    assertSame 'The words were not fixed in one iteration.' 1 $?
+    cd -
+    diff -u $TEMP/expected/1.txt $TEMP/work/1.txt
+    assertTrue 'Expected output differs.' $?
+    rm $TEMP/work/1.txt $TEMP/expected/1.txt
+}
+
 # Prefiltering without narrowing needs a GNU grep or an ugrep.
 directPrefilteringIsAvailable(){
     if [[ -n $MISSPELL_FIXER_GREP ]]; then
@@ -830,6 +847,7 @@ suite(){
     suite_addTest testOneSidedWordBoundaries
     suite_addTest testOneSidedWordBoundariesNarrowed
     suite_addTest testPatternsWithPunctuationNarrowed
+    suite_addTest testWordsOfTheResolvedContradictions
     suite_addTest testMoreTyposInOneLine
     suite_addTest testMoreTyposInOneLineNarrowed
     suite_addTest testGrepCanBeNamed

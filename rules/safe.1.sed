@@ -260,9 +260,6 @@ s/\bPersistant\b/Persistent/g
 s/\bpossiblity\b/possibility/g
 s/\bPOSSIBLITY\b/POSSIBILITY/g
 s/\bPossiblity\b/Possibility/g
-s/\bpreceeds\b/precedes/g
-s/\bPRECEEDS\b/PRECEDES/g
-s/\bPreceeds\b/Precedes/g
 s/\bprefered\b/preferred/g
 s/\bPREFERED\b/PREFERRED/g
 s/\bPrefered\b/Preferred/g
@@ -458,9 +455,6 @@ s/Arugment/Argument/g
 s/arument/argument/g
 s/ARUMENT/ARGUMENT/g
 s/Arument/Argument/g
-s/arument/arum_ent/g
-s/ARUMENT/ARUM_ENT/g
-s/Arument/Arum_ent/g
 s/assigments/assignments/g
 s/ASSIGMENTS/ASSIGNMENTS/g
 s/Assigments/Assignments/g
@@ -590,9 +584,6 @@ s/Compatibily/Compatibility/g
 s/complation/compilation/g
 s/COMPLATION/COMPILATION/g
 s/Complation/Compilation/g
-s/complation/completion/g
-s/COMPLATION/COMPLETION/g
-s/Complation/Completion/g
 s/concatented/concatenated/g
 s/CONCATENTED/CONCATENATED/g
 s/Concatented/Concatenated/g

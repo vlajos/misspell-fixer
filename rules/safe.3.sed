@@ -1334,9 +1334,6 @@ s/\bDecalares\b/Declares/g
 s/\bdecalaring\b/declaring/g
 s/\bDECALARING\b/DECLARING/g
 s/\bDecalaring\b/Declaring/g
-s/\bdecendent\b/descendent/g
-s/\bDECENDENT\b/DESCENDENT/g
-s/\bDecendent\b/Descendent/g
 s/\bdeclation\b/declaration/g
 s/\bDECLATION\b/DECLARATION/g
 s/\bDeclation\b/Declaration/g
@@ -3995,9 +3992,6 @@ s/\bPrcess\b/Process/g
 s/\bprcesses\b/processes/g
 s/\bPRCESSES\b/PROCESSES/g
 s/\bPrcesses\b/Processes/g
-s/\bpreceed\b/precede/g
-s/\bPRECEED\b/PRECEDE/g
-s/\bPreceed\b/Precede/g
 s/\bpreceeded\b/preceded/g
 s/\bPRECEEDED\b/PRECEDED/g
 s/\bPreceeded\b/Preceded/g
@@ -4742,9 +4736,6 @@ s/\bSetttings\b/Settings/g
 s/\bshoud\b/should/g
 s/\bSHOUD\b/SHOULD/g
 s/\bShoud\b/Should/g
-s/\bshouldnt\b/shouldn't/g
-s/\bSHOULDNT\b/SHOULDN'T/g
-s/\bShouldnt\b/Shouldn't/g
 s/\bshoule\b/should/g
 s/\bSHOULE\b/SHOULD/g
 s/\bShoule\b/Should/g

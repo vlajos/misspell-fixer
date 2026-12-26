@@ -6554,12 +6554,6 @@ s/\bMoeny\b/Money/g
 s/\bmohammedans\b/muslims/g
 s/\bMOHAMMEDANS\b/MUSLIMS/g
 s/\bMohammedans\b/Muslims/g
-s/\bmoil\b/mohel/g
-s/\bMOIL\b/MOHEL/g
-s/\bMoil\b/Mohel/g
-s/\bmoil\b/soil/g
-s/\bMOIL\b/SOIL/g
-s/\bMoil\b/Soil/g
 s/\bmoleclues\b/molecules/g
 s/\bMOLECLUES\b/MOLECULES/g
 s/\bMoleclues\b/Molecules/g
@@ -8546,9 +8540,6 @@ s/\bRefering\b/Referring/g
 s/\brefernce\b/reference/g
 s/\bREFERNCE\b/REFERENCE/g
 s/\bRefernce\b/Reference/g
-s/\brefernce\b/references/g
-s/\bREFERNCE\b/REFERENCES/g
-s/\bRefernce\b/References/g
 s/\brefernces\b/references/g
 s/\bREFERNCES\b/REFERENCES/g
 s/\bRefernces\b/References/g
@@ -9278,9 +9269,9 @@ s/\bShorly\b/Shortly/g
 s/\bshortwhile\b/short while/g
 s/\bSHORTWHILE\b/SHORT WHILE/g
 s/\bShortwhile\b/Short while/g
-s/\bshouldnt\b/should not/g
-s/\bSHOULDNT\b/SHOULD NOT/g
-s/\bShouldnt\b/Should not/g
+s/\bshouldnt\b/shouldn't/g
+s/\bSHOULDNT\b/SHOULDN'T/g
+s/\bShouldnt\b/Shouldn't/g
 s/\bshreak\b/shriek/g
 s/\bSHREAK\b/SHRIEK/g
 s/\bShreak\b/Shriek/g
@@ -11690,9 +11681,6 @@ s/Compiliant/Compliant/g
 s/compination/combination/g
 s/COMPINATION/COMBINATION/g
 s/Compination/Combination/g
-s/compination/compilation/g
-s/COMPINATION/COMPILATION/g
-s/Compination/Compilation/g
 s/complementt/complement/g
 s/COMPLEMENTT/COMPLEMENT/g
 s/Complementt/Complement/g

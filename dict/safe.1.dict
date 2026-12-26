@@ -85,7 +85,6 @@
 \bperistent\b|persistent
 \bpersistant\b|persistent
 \bpossiblity\b|possibility
-\bpreceeds\b|precedes
 \bprefered\b|preferred
 \bprocesser\b|processor
 \bpropogate\b|propagate
@@ -151,7 +150,6 @@ arguement|argument
 arguemnt|argument
 arugment|argument
 arument|argument
-arument|arum_ent
 assigments|assignments
 aswell|as well
 atomicly|atomically
@@ -195,7 +193,6 @@ comparsion|comparison
 compatibile|compatible
 compatibily|compatibility
 complation|compilation
-complation|completion
 concatented|concatenated
 conditonal|conditional
 condtion|condition

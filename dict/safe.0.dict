@@ -4,6 +4,8 @@
 \bommitting\b|omitting
 \bpersistance\b|persistence
 \bpostive\b|positive
+\bpreceed\b|precede
+\bpreceeds\b|precedes
 \brefered\b|referred
 \brefered|referred
 \bretreive\b|retrieve
@@ -58,7 +60,7 @@ explicity|explicitly
 explictly|explicitly
 explict|explicit
 expresion|expression
-expresssion|expressions
+expresssion|expression
 extention|extension
 fullfil|fulfil
 funtion|function
@@ -79,7 +81,8 @@ ouput|output
 overridding|overriding
 paramater|parameter
 paramter|parameter
-preceed|preced
+preceeded|preceded
+preceeding|preceding
 presense|presence
 recieve|receive
 refrence|reference
