@@ -22,24 +22,27 @@ else
     KCOV_BIN = /usr/local/bin/kcov
 endif
 
+# Where shunit2 is: a SHUNIT_PREFIX from the environment (or from the
+# command line) is kept. Without one a local shunit2-2.1.8 directory is
+# used, and without that the shunit2 found in the PATH.
 ifeq ($(wildcard shunit2-2.1.8),)
-    SHUNIT_PREFIX = ""
+    SHUNIT_PREFIX ?=
 else
-    SHUNIT_PREFIX = shunit2-2.1.8/
+    SHUNIT_PREFIX ?= shunit2-2.1.8/
 endif
 
 KCOV=${KCOV_BIN} --include-pattern=misspell-fixer/misspell-fixer,misspell-fixer/lib --path-strip-level=1
 COV_DIR=/tmp/coverage
-KCOV_WITH_ENV=env -i COVERAGE_WRAPPER="${KCOV} ${COV_DIR}-forks $(CURDIR)/test/coverage_wrapper.sh" SHUNIT_PREFIX=${SHUNIT_PREFIX} ${KCOV}
+KCOV_WITH_ENV=env -i COVERAGE_WRAPPER="${KCOV} ${COV_DIR}-forks $(CURDIR)/test/coverage_wrapper.sh" SHUNIT_PREFIX="${SHUNIT_PREFIX}" ${KCOV}
 test_with_coverage:
 	${KCOV_WITH_ENV} ${COV_DIR}-main test/tests.sh &&\
 	${KCOV_WITH_ENV} --coveralls-id=${TRAVIS_JOB_ID} --merge ${COV_DIR} ${COV_DIR}-main ${COV_DIR}-forks
 
 test:
-	/bin/bash -c 'source test/tests.sh'
+	SHUNIT_PREFIX="${SHUNIT_PREFIX}" /bin/bash -c 'source test/tests.sh'
 
 test_self:
-	env -i SHUNIT_PREFIX=${SHUNIT_PREFIX} test/self-spelling-test.sh
+	env -i SHUNIT_PREFIX="${SHUNIT_PREFIX}" test/self-spelling-test.sh
 
 prepare_environment:
 	sudo apt-get update -qq

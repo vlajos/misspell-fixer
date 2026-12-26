@@ -701,6 +701,26 @@ testMakeRunsTheSelfSpellingTest(){
     assertTrue "The self spelling test is not the command: $TMP" $?
 }
 
+# The make targets of the tests have to pass on the place of shunit2:
+# the one given in the environment, otherwise their own default.
+# (MAKEFLAGS is cleared, because it carries the variables of the command
+# line of an outer make, and those are stronger than the environment.)
+testMakeKeepsTheShunitPrefixOfTheEnvironment(){
+    local target
+    local default_prefix=''
+    if [[ -d shunit2-2.1.8 ]]; then
+        default_prefix=shunit2-2.1.8/
+    fi
+    for target in test test_self; do
+        TMP=$(MAKEFLAGS='' SHUNIT_PREFIX=/some/where/ make -n $target 2>/dev/null)
+        echo "$TMP"|grep -q -F 'SHUNIT_PREFIX="/some/where/" '
+        assertTrue "make $target drops the SHUNIT_PREFIX of the environment: $TMP" $?
+        TMP=$(unset SHUNIT_PREFIX; MAKEFLAGS='' make -n $target 2>/dev/null)
+        echo "$TMP"|grep -q -F "SHUNIT_PREFIX=\"$default_prefix\" "
+        assertTrue "make $target has a wrong default SHUNIT_PREFIX: $TMP" $?
+    done
+}
+
 suite(){
     export TEST_OUTPUT=$TEMP/output.default
     suite_addTest testWhitelist
@@ -757,6 +777,7 @@ suite(){
     if command -v make >/dev/null 2>/dev/null
     then
         suite_addTest testMakeRunsTheSelfSpellingTest
+        suite_addTest testMakeKeepsTheShunitPrefixOfTheEnvironment
     else
         echo 'Make is not available so we do not test its targets.'
     fi
