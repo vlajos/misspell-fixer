@@ -772,7 +772,30 @@ testDictionaryCheckReportsContradictions(){
     printf 'eee|fff\naaa|bbb\n' >$TEMP/check/second.dict
     util/check-dicts.sh $TEMP/check
     assertTrue 'A repeated rule was rejected.' $?
+
+    # a rule of longer words (hhh -> ccc, for hhhx -> cccx) next to a
+    # whole word rule of its correction (ccc) is fine
+    printf 'eee|fff\nhhh|ccc\n' >$TEMP/check/second.dict
+    util/check-dicts.sh $TEMP/check
+    assertTrue 'A rule of longer words was rejected.' $?
+    # but a whole word rule is not: it gives exactly that whole word
+    printf 'eee|fff\n\\bhhh\\b|ccc\n' >$TEMP/check/second.dict
+    TMP=$(util/check-dicts.sh $TEMP/check)
+    assertFalse 'A whole word correction which is a typo was accepted.' $?
+    assertSame 'correction is a listed typo: second.dict: hhh|ccc' "$TMP"
+
+    # a British spelling is a word, not a typo
+    printf 'eee|fff\n' >$TEMP/check/second.dict
+    printf 'fff|ggg\n' >$TEMP/check/gb-to-us.dict
+    util/check-dicts.sh $TEMP/check
+    assertTrue 'A British spelling as a correction was rejected.' $?
     rm -rf $TEMP/check
+}
+
+# The dictionaries of the project have no contradicting rules.
+testDictionariesAreConsistent(){
+    TMP=$(util/check-dicts.sh)
+    assertTrue "The dictionaries have contradicting rules: $TMP" $?
 }
 
 # The make target of the self spelling test has to run the test: its
@@ -855,6 +878,7 @@ suite(){
     suite_addTest testDictionaryLintIgnoresTheLocale
     suite_addTest testDictionaryLintRemovesTheRepeatedRules
     suite_addTest testDictionaryCheckReportsContradictions
+    suite_addTest testDictionariesAreConsistent
     if directPrefilteringIsAvailable
     then
         suite_addTest testNarrowingKeepsTheMatchList
