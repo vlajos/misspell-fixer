@@ -120,8 +120,7 @@ function grep_file_list {
         $cmd_part_parallelism\
         -n 100\
         "$GREP"\
-            --text\
-            -noH\
+            "${grep_match_options[@]}"\
             "$@"
 }
 

@@ -543,6 +543,38 @@ testPatternsWithPunctuationNarrowed(){
     rm $TEMP/work/1.txt $TEMP/expected/1.txt
 }
 
+# Every typo of a line has to be listed, not only the first one.
+# (An older ugrep names the file and the line only for the first match
+# of a line.)
+moreTyposInOneLine(){
+    printf 'accid''ently allw''ays accid''ently\nallw''ays dif''erent\n'\
+        >$TEMP/work/1.txt
+    printf 'accidentally always accidentally\nalways different\n'\
+        >$TEMP/expected/1.txt
+    cd $TEMP
+    TMP=$($RUN -vu work/1.txt 2>&1|grep '^work/1.txt:'|tr '\n' ' ')
+    cd -
+    assertSame 'Not every typo is listed.'\
+        "$(printf 'work/1.txt:1:%s work/1.txt:1:%s work/1.txt:2:%s work/1.txt:2:%s '\
+            'accid''ently' 'allw''ays' 'allw''ays' 'dif''er')"\
+        "$TMP"
+    cd $TEMP
+    $RUN -rnu work/1.txt
+    assertSame 'The typos were not fixed in one iteration.' 1 $?
+    cd -
+    diff -u $TEMP/expected/1.txt $TEMP/work/1.txt
+    assertTrue 'Expected output differs.' $?
+    rm $TEMP/work/1.txt $TEMP/expected/1.txt
+}
+
+testMoreTyposInOneLine(){
+    moreTyposInOneLine
+}
+
+testMoreTyposInOneLineNarrowed(){
+    MISSPELL_FIXER_NARROW=1 moreTyposInOneLine
+}
+
 # Prefiltering without narrowing needs a GNU grep or an ugrep.
 directPrefilteringIsAvailable(){
     if [[ -n $MISSPELL_FIXER_GREP ]]; then
@@ -701,6 +733,8 @@ suite(){
     suite_addTest testOneSidedWordBoundaries
     suite_addTest testOneSidedWordBoundariesNarrowed
     suite_addTest testPatternsWithPunctuationNarrowed
+    suite_addTest testMoreTyposInOneLine
+    suite_addTest testMoreTyposInOneLineNarrowed
     suite_addTest testGrepCanBeNamed
     suite_addTest testGrepVersionCheck
     suite_addTest testDictionaryLintIgnoresTheLocale

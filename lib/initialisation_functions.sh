@@ -112,6 +112,15 @@ function initialise_variables {
             || echo 'grep')
     fi
     export GREP
+
+    # The matches are listed as "file:line:match", one line for each
+    # match. An older ugrep (for example 3.7) groups the matches of a
+    # line with these options: only the first one gets the file name and
+    # the line number. So its output format is spelled out.
+    grep_match_options=(--text -noH)
+    if [[ $("$GREP" --version 2>/dev/null|head -1) = ugrep* ]]; then
+        grep_match_options=(--text '--format=%f:%n:%o%~')
+    fi
 }
 
 # Lists the files ignored by git under the targets, one per line, spelled
