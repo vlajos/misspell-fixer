@@ -90,9 +90,9 @@ function decide_narrowing {
 function list_files_from_find {
     find\
         "${directories[@]}"\
-        $cmd_part_ignore\
+        "${cmd_part_ignore[@]}"\
         -type f\
-        -and \( $opt_name_filter \)\
+        -and \( "${opt_name_filter[@]}" \)\
         $cmd_size\
         -print
 }

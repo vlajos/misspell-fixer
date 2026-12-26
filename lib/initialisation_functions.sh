@@ -73,14 +73,16 @@ function initialise_variables {
         -o -iname package-lock.json\
         -o -iname composer.lock\
         -o -iname *.mo"
-    export cmd_part_ignore
+    # The arguments of find are in arrays (so they are not exported): a
+    # name with a space is one argument there.
+    cmd_part_ignore=()
 
     export cmd_part_parallelism=''
 
     export loop_function=apply_rules_on_one_file
     export prefilter_progress_function=prefilter_progress_none
 
-    export opt_name_filter=''
+    opt_name_filter=()
     export cmd_size="-and ( -size -1024k )"  # find will ignore files > 1MB
     export smart_sed
 
@@ -244,11 +246,10 @@ function process_command_arguments {
             ;;
             N)
                 warning "-N Enable name filter: $OPTARG"
-                if [ -n "$opt_name_filter" ]; then
-                    opt_name_filter="$opt_name_filter -or -name $OPTARG"
-                else
-                    opt_name_filter="-name $OPTARG"
+                if [[ ${#opt_name_filter[@]} != 0 ]]; then
+                    opt_name_filter=("${opt_name_filter[@]}" -or)
                 fi
+                opt_name_filter=("${opt_name_filter[@]}" -name "$OPTARG")
             ;;
             P)
                 warning "-P Enable parallelism: $OPTARG"
@@ -284,8 +285,8 @@ function process_command_arguments {
         esac
     done
 
-    if [ -z "$opt_name_filter" ]; then
-        opt_name_filter='-true'
+    if [[ ${#opt_name_filter[@]} = 0 ]]; then
+        opt_name_filter=(-true)
     fi
 
     shift $((OPTIND-1))
@@ -300,12 +301,14 @@ function process_command_arguments {
     if [[ $opt_gitignore = 1 ]]; then
         collect_git_ignored_files
     fi
-    cmd_part_ignore="(\
-        -iname ${tmpdir##*/}\
-        -o -iname $opt_whitelist_filename\
-        -o -iname *.BAK\
-        $cmd_part_ignore_scm $cmd_part_ignore_bin\
-        ) -prune -o "
+    cmd_part_ignore=(
+        '('
+        -iname "${tmpdir##*/}"
+        -o -iname "$opt_whitelist_filename"
+        -o -iname '*.BAK'
+        $cmd_part_ignore_scm $cmd_part_ignore_bin
+        ')' -prune -o
+    )
     warning "Target directories: ${directories[*]}"
 
     if [[ $opt_show_diff = 1 ||\

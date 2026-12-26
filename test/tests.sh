@@ -492,6 +492,47 @@ testNamefilter(){
     rm -rf $TEMP/work/0.aaa $TEMP/work/0.yyy $TEMP/work/0.zzz
 }
 
+# The filters of the names are arguments of find: one with a space in it
+# was split, find failed, and the run found nothing (with a zero status).
+testNamefilterWithSpace(){
+    cp test/stubs/0.txt "$TEMP/work/my notes.aaa"
+    cp test/stubs/0.txt "$TEMP/work/my other.aaa"
+    cp test/stubs/0.txt "$TEMP/work/code.yyy"
+    cp test/stubs/0.txt "$TEMP/work/code.zzz"
+    cd $TEMP
+    $RUN -rn -N 'my n*.aaa' -N '*.yyy' work 2>$TEMP/namefilter.err
+    assertSame 'The typos were not fixed in one iteration.' 1 $?
+    cd -
+    assertSame 'find had an error.' '' "$(grep 'find:' $TEMP/namefilter.err)"
+    diff -ruwb test/expecteds/0.txt "$TEMP/work/my notes.aaa"
+    assertTrue 'The file of the filter with a space was not fixed.' $?
+    diff -ruwb test/expecteds/0.txt $TEMP/work/code.yyy
+    assertTrue 'The file of the other filter was not fixed.' $?
+    diff -ruwb test/stubs/0.txt "$TEMP/work/my other.aaa"
+    assertTrue 'A file outside of the filters was changed.' $?
+    diff -ruwb test/stubs/0.txt $TEMP/work/code.zzz
+    assertTrue 'A file outside of the filters was changed.' $?
+    diff -ruwb test/stubs/0.txt $TEMP/work/0.txt
+    assertTrue 'A file outside of the filters was changed.' $?
+    rm "$TEMP/work/my notes.aaa" "$TEMP/work/my other.aaa"
+    rm $TEMP/work/code.yyy $TEMP/work/code.zzz $TEMP/namefilter.err
+}
+
+# The whitelist file is left out of the scan by its name, also when the
+# name has a space in it.
+testWhitelistNameWithSpace(){
+    cd $TEMP
+    printf '^work/0.txt:\n' >'work/my ignore'
+    printf 'accid''ently\n' >>'work/my ignore'
+    cp 'work/my ignore' 'my ignore'
+    TMP=$($RUN -v -w 'my ignore' work 2>&1)
+    assertSame 'The run failed.' 0 $?
+    cd -
+    assertSame 'find had an error.' '' "$(echo "$TMP"|grep 'find:')"
+    assertSame 'Something was reported.' '' "$(echo "$TMP"|grep '^work/')"
+    rm "$TEMP/work/my ignore" "$TEMP/my ignore"
+}
+
 testKeepPermissionsNormal(){
     tests=(0000 777u 444g 222R 111V)
     for i in ${tests[*]}; do
@@ -1042,6 +1083,8 @@ suite(){
     suite_addTest testSCMdirsuntouched
     suite_addTest testSCMdirstouched
     suite_addTest testNamefilter
+    suite_addTest testNamefilterWithSpace
+    suite_addTest testWhitelistNameWithSpace
     suite_addTest testKeepPermissionsNormal
     suite_addTest testKeepPermissionsFast
     suite_addTest testReadOnlyFilesAreFixed
