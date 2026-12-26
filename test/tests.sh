@@ -79,6 +79,21 @@ testErrors(){
     assertSame 104 $?
 }
 
+# Every run starts from the defaults. (The tests run in one shell, so
+# without this the parallel mode of a run stayed on for the later ones.)
+testSettingsDoNotLeakIntoTheNextRun(){
+    cd $TEMP
+    $RUN -f work
+    assertSame '-P 4' "$cmd_part_parallelism"
+    $RUN work
+    assertSame 'The parallel mode stayed on.' '' "$cmd_part_parallelism"
+    $RUN -fs work
+    assertSame 104 $?
+    $RUN -s work >/dev/null
+    assertSame 'The parallel mode stayed on.' 1 $?
+    cd -
+}
+
 testOnlyDir(){
     runAndCompare '';
 }
@@ -729,6 +744,7 @@ suite(){
     suite_addTest testWhitelistConflictWithDoubleWhitelist
     suite_addTest testShowDiff
     suite_addTest testErrors
+    suite_addTest testSettingsDoNotLeakIntoTheNextRun
     suite_addTest testOnlyDir
     suite_addTest testSpaceInFileName
     suite_addTest testApostropheInFileName

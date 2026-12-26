@@ -22,7 +22,7 @@ function initialise_variables {
     export opt_real_run=0
     export opt_backup=1
     export opt_dots=0
-    export bash_arg
+    export bash_arg=''
 
     export opt_gitignore=0
     export opt_whitelist_save=0
@@ -75,7 +75,7 @@ function initialise_variables {
         -o -iname *.mo"
     export cmd_part_ignore
 
-    export cmd_part_parallelism
+    export cmd_part_parallelism=''
 
     export loop_function=apply_rules_on_one_file
     export prefilter_progress_function=prefilter_progress_none
