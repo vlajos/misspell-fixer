@@ -52,7 +52,7 @@ By default, approximately 100 carefully selected rules are enabled. Additional r
 * `-g` Enable British English to US English conversion rules. These address regional spelling differences rather than actual errors. Adds approximately 10 rules.
 * `-R` Enable rare misspelling rules. Adds several hundred additional rules.
 * `-V` Enable very rare misspelling rules, primarily sourced from Wikipedia articles. Adds over 4,000 rules.
-* `-D` Enable rules derived from lintian.debian.org (git:ebac9a7). Adds approximately 2,300 rules.
+* `-D` Enable rules derived from lintian.debian.org (git:ebac9a7). Adds approximately 1,900 rules. Its rules which are part of the rare (`-R`) or the very rare (`-V`) rules too are listed only there, so use `-RVD` to have all of them.
 
 Processing performance decreases with additional rule sets enabled, though rule narrowing significantly mitigates this impact:
 with the larger rule sets the distinct words of the target files are collected first, and the files are searched only for the rules which can match at least one of those words.
