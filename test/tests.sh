@@ -41,9 +41,13 @@ runAndCompareOutput(){
     diff -ruwb $TEMP/expected/ $TEMP/work/
     assertTrue 'Expected output differs.' $?
 
+    # (The last one: a BSD diff prints the times without the fraction of
+    # the second and without the time zone.)
+    local tab=$'\t'
     sed \
-        -e 's/[0-9]\+/X/g' \
+        -e 's/[0-9][0-9]*/X/g' \
         -e 's/X -X$/X +X/g' \
+        -e "s/^\\([-+][-+][-+] .*${tab}X-X-X X:X:X\\)\$/\\1.X +X/" \
         -e 's/ugrep/grep/g' \
         -e 's#temp file: .*/misspell-fixer\.[^/]*/#temp file: TMPDIR/#' \
         "$TEST_OUTPUT" |\
@@ -596,7 +600,7 @@ testReadOnlyFilesAreFixed(){
             chmod u+w $name
             rm $name $TEMP/mode.$mode
         done
-        find $TEMP/work -name '*.BAK' -exec chmod u+w {} + -exec rm {} +
+        find $TEMP/work -name '*.BAK' -exec rm -f {} +
         cp -a test/stubs/0.txt $TEMP/work/
     done
     rm $TEMP/readonly.err
@@ -832,6 +836,47 @@ testTyposOfTheNarrowedRulesAreFixed(){
     cd -
     diff -u $TEMP/expected/1.txt $TEMP/work/1.txt
     assertTrue 'Expected output differs.' $?
+    rm $TEMP/work/1.txt $TEMP/expected/1.txt
+}
+
+# The sed of BSD and macOS does not know \b, the word boundary of the
+# rules: those rules found their typos there, but did not fix them.
+# test/bsd-sed/sed is a stand-in for such a sed. (Where the sed is such a
+# one itself, every other test checks this.)
+testWordBoundariesWithBsdSed(){
+    if [[ $(echo 'a b'|sed -e 's/\bb\b/x/' 2>/dev/null) != 'a x' ]]; then
+        echo 'The sed is not a GNU one so we do not test with the stand-in.'
+        return
+    fi
+    local options
+    local old_path=$PATH
+    export REAL_SED
+    REAL_SED=$(command -v sed)
+    for options in -rn -frn -rnv; do
+        {
+            printf 'all''ways xall''ways all''waysx\n'
+            printf 'di''ferent in''diferent\n'
+            printf 'xadd''resse add''resses\n'
+            printf 'succ''esful\n'
+        } >$TEMP/work/1.txt
+        {
+            echo 'always xall''ways all''waysx'
+            echo 'different in''diferent'
+            echo 'xaddress addresses'
+            echo 'successful'
+        } >$TEMP/expected/1.txt
+        cd $TEMP
+        PATH=$OLDPWD/test/bsd-sed:$PATH
+        $RUN $options -u work/1.txt 2>/dev/null
+        TMP=$?
+        PATH=$old_path
+        cd -
+        assertSame "The typos were not fixed in one iteration by $options."\
+            1 $TMP
+        diff -u $TEMP/expected/1.txt $TEMP/work/1.txt
+        assertTrue "Expected output differs with $options." $?
+    done
+    unset REAL_SED
     rm $TEMP/work/1.txt $TEMP/expected/1.txt
 }
 
@@ -1110,6 +1155,7 @@ suite(){
     suite_addTest testMoreTyposInOneLineNarrowed
     suite_addTest testRealWordsAreNotChanged
     suite_addTest testTyposOfTheNarrowedRulesAreFixed
+    suite_addTest testWordBoundariesWithBsdSed
     suite_addTest testLineNumbersOfABigFile
     suite_addTest testGrepCanBeNamed
     suite_addTest testGrepVersionCheck

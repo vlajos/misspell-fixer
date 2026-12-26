@@ -271,6 +271,20 @@ function escape_matches_for_whitelist {
     }'
 }
 
+# The rules as the sed of this machine reads them. (See the check of the
+# word boundaries.) A key has \b only as its start or as its end.
+function rules_for_this_sed {
+    if [[ $sed_word_boundaries = bsd ]]; then
+        awk '{
+            sub(/^s\/\\b/, "s/[[:<:]]")
+            sub(/\\b\//, "[[:>:]]/")
+            print
+        }'
+    else
+        cat
+    fi
+}
+
 function iterate_through_prefiltered_files {
     local iteration=$1
     local iteration_tmp_file=$2
@@ -284,8 +298,8 @@ function iterate_through_prefiltered_files {
             -e 's/^.*:[0-9][0-9]*://'\
             "$iteration_tmp_file.matches.all"
             )\
-        "$tmpfile.prepared.sed.all_rules"\
-        >"$iteration_tmp_file.sed.matched_rules"
+        "$tmpfile.prepared.sed.all_rules"|\
+    rules_for_this_sed >"$iteration_tmp_file.sed.matched_rules"
     warning "Iteration $iteration: processing."
     sed\
         -e 's/:[0-9][0-9]*:[^:]*$//'\

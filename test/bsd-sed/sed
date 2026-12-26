@@ -1,0 +1,57 @@
+#!/bin/bash
+# A stand-in for the sed of BSD and macOS, made of a GNU sed: it has no
+# -b, its -i needs an argument, and in its expressions \b and \+ have no
+# special meaning, while [[:<:]] and [[:>:]] are the word boundaries.
+real_sed=${REAL_SED:-/usr/bin/sed}
+as_bsd() {
+    # (an escaped backslash is put aside while the others are looked at)
+    "$real_sed" \
+        -e 's/\\\\/\x01/g' \
+        -e 's/\\b/b/g' \
+        -e 's/\\+/+/g' \
+        -e 's/\x01/\\\\/g' \
+        -e 's/\[\[:<:\]\]/\\</g' \
+        -e 's/\[\[:>:\]\]/\\>/g'
+}
+args=()
+script_seen=0
+script_file=
+trap 'rm -f "$script_file"' EXIT
+while [[ $# != 0 ]]; do
+    case $1 in
+        -b)
+            echo 'sed: illegal option -- b' >&2
+            exit 1
+        ;;
+        -i)
+            # the argument is the suffix of the backup
+            args=("${args[@]}" "-i$2")
+            shift
+        ;;
+        -e)
+            args=("${args[@]}" -e "$(printf '%s\n' "$2"|as_bsd)")
+            script_seen=1
+            shift
+        ;;
+        -f)
+            script_file=$(mktemp)
+            as_bsd <"$2" >"$script_file"
+            args=("${args[@]}" -f "$script_file")
+            script_seen=1
+            shift
+        ;;
+        -*)
+            args=("${args[@]}" "$1")
+        ;;
+        *)
+            if [[ $script_seen = 0 ]]; then
+                args=("${args[@]}" "$(printf '%s\n' "$1"|as_bsd)")
+                script_seen=1
+            else
+                args=("${args[@]}" "$1")
+            fi
+        ;;
+    esac
+    shift
+done
+"$real_sed" "${args[@]}"

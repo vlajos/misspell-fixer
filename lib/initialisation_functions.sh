@@ -85,6 +85,7 @@ function initialise_variables {
     opt_name_filter=()
     export cmd_size="-and ( -size -1024k )"  # find will ignore files > 1MB
     export smart_sed
+    export sed_word_boundaries
 
     export directories
 
@@ -388,5 +389,19 @@ function check_sed_arguments {
     else
         # Everything else
         smart_sed=1
+    fi
+    # The rules mark the word boundaries with \b. The sed of BSD and macOS
+    # does not know that: it has [[:<:]] and [[:>:]] for the start and for
+    # the end of a word, so the rules are rewritten for it.
+    sed_word_boundaries=gnu
+    if [[ $(echo 'a b'|sed -e 's/\bb\b/x/' 2>/dev/null) != 'a x' ]]; then
+        if [[ $(echo 'a b'|sed -e 's/[[:<:]]b[[:>:]]/x/' 2>/dev/null)\
+            = 'a x' ]]
+        then
+            sed_word_boundaries=bsd
+        else
+            warning "!! Your sed does not know the word boundaries, so"\
+                "the rules of whole words will not fix anything."
+        fi
     fi
 }
