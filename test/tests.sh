@@ -704,6 +704,32 @@ testDictionaryLintIgnoresTheLocale(){
     rm -rf $TEMP/lint.c $TEMP/lint.other
 }
 
+# A rule is kept only in the first dictionary which lists it, whichever
+# that one is.
+testDictionaryLintRemovesTheRepeatedRules(){
+    mkdir $TEMP/lint $TEMP/lint.expected
+    printf 'aaa|bbb\n' >$TEMP/lint/safe.0.dict
+    printf 'ccc|ddd\naaa|bbb\n' >$TEMP/lint/safe.1.dict
+    printf 'eee|fff\nccc|ddd\neee|fff\n' >$TEMP/lint/safe.2.dict
+    printf 'ggg|hhh\neee|fff\naaa|bbb\n' >$TEMP/lint/safe.3.dict
+    printf 'ggg|hhh\naaa|zzz\n' >$TEMP/lint/not-so-safe.dict
+    printf 'iii|jjj\nccc|ddd\nggg|hhh\n' >$TEMP/lint/gb-to-us.dict
+
+    printf 'aaa|bbb\n' >$TEMP/lint.expected/safe.0.dict
+    printf 'ccc|ddd\n' >$TEMP/lint.expected/safe.1.dict
+    printf 'eee|fff\n' >$TEMP/lint.expected/safe.2.dict
+    printf 'ggg|hhh\n' >$TEMP/lint.expected/safe.3.dict
+    # the same typo with another correction is another rule
+    printf 'aaa|zzz\n' >$TEMP/lint.expected/not-so-safe.dict
+    printf 'iii|jjj\n' >$TEMP/lint.expected/gb-to-us.dict
+
+    util/lint-dicts.sh $TEMP/lint 2>/dev/null
+    assertTrue 'The linter failed.' $?
+    diff -r $TEMP/lint.expected $TEMP/lint
+    assertTrue 'The linted dictionaries differ from the expected ones.' $?
+    rm -rf $TEMP/lint $TEMP/lint.expected
+}
+
 testDictionaryCheckReportsContradictions(){
     mkdir $TEMP/check
     printf 'aaa|bbb\n\\bccc\\b|ddd\n' >$TEMP/check/first.dict
@@ -809,6 +835,7 @@ suite(){
     suite_addTest testGrepCanBeNamed
     suite_addTest testGrepVersionCheck
     suite_addTest testDictionaryLintIgnoresTheLocale
+    suite_addTest testDictionaryLintRemovesTheRepeatedRules
     suite_addTest testDictionaryCheckReportsContradictions
     if directPrefilteringIsAvailable
     then
