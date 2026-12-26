@@ -526,6 +526,39 @@ testKeepPermissionsFast(){
     assertTrue 'Expected output differs.' $?
 }
 
+# A read-only file is fixed by a real run in every mode (with a backup,
+# with a diff, verbose), not only by -rn, and it stays read-only.
+testReadOnlyFilesAreFixed(){
+    local options
+    local mode
+    local name
+    for options in -rn -r -rns -rnv; do
+        for mode in 444 400 555; do
+            name=$TEMP/work/readonly.$mode.txt
+            printf 'accid''ently\n' >$name
+            chmod $mode $name
+            ls -l $name|cut -c1-10 >$TEMP/mode.$mode
+        done
+        cd $TEMP
+        $RUN $options work >/dev/null 2>$TEMP/readonly.err
+        cd -
+        assertSame "There were errors with $options." ''\
+            "$(grep -i -e denied -e 'cannot' $TEMP/readonly.err)"
+        for mode in 444 400 555; do
+            name=$TEMP/work/readonly.$mode.txt
+            assertSame "The file of mode $mode was not fixed by $options."\
+                'accidentally' "$(cat $name)"
+            assertSame "The mode $mode was not kept by $options."\
+                "$(cat $TEMP/mode.$mode)" "$(ls -l $name|cut -c1-10)"
+            chmod u+w $name
+            rm $name $TEMP/mode.$mode
+        done
+        find $TEMP/work -name '*.BAK' -exec chmod u+w {} + -exec rm {} +
+        cp -a test/stubs/0.txt $TEMP/work/
+    done
+    rm $TEMP/readonly.err
+}
+
 testIgnoreBinary(){
     tests=(gif jpg png gz zip rar so so.1 o pyc dll)
     for i in ${tests[*]}; do
@@ -956,6 +989,7 @@ suite(){
     suite_addTest testNamefilter
     suite_addTest testKeepPermissionsNormal
     suite_addTest testKeepPermissionsFast
+    suite_addTest testReadOnlyFilesAreFixed
     suite_addTest testIgnoreBinary
     suite_addTest testOptionsAnnounceThemselves
     suite_addTest testVerbose

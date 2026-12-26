@@ -483,9 +483,17 @@ function decorate_one_iteration {
     # Do not leave the work file behind when the run is interrupted.
     workfile_to_clean=$workfile
     trap 'rm -f "$workfile_to_clean"' EXIT
+    local workfile_was_read_only=0
     if [[ $opt_real_run = 1 ]]; then
         # the fixed file keeps the permissions of the original one
         cp -a "$filename" "$workfile"
+        if [[ ! -w $workfile ]]; then
+            # A read-only file is fixed too (as without this decoration,
+            # where sed replaces it), so its copy is opened for the time
+            # of writing it.
+            chmod u+w "$workfile"
+            workfile_was_read_only=1
+        fi
     fi
     apply_rules_on_one_file\
         "$all_matches"\
@@ -493,6 +501,9 @@ function decorate_one_iteration {
         "$filename"\
         0\
         >"$workfile"
+    if [[ $workfile_was_read_only = 1 ]]; then
+        chmod u-w "$workfile"
+    fi
     if diff=$(diff -u "$filename" "$workfile"); then
         verbose "nothing changed"
         rm "$workfile"
