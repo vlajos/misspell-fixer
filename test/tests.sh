@@ -692,6 +692,15 @@ testDictionaryCheckReportsContradictions(){
     rm -rf $TEMP/check
 }
 
+# The make target of the self spelling test has to run the test: its
+# script is the command, not a part of an environment variable.
+testMakeRunsTheSelfSpellingTest(){
+    TMP=$(make -n test_self 2>/dev/null)
+    assertTrue 'make -n test_self failed.' $?
+    echo "$TMP"|grep -q -E '(^|[[:space:]])test/self-spelling-test\.sh$'
+    assertTrue "The self spelling test is not the command: $TMP" $?
+}
+
 suite(){
     export TEST_OUTPUT=$TEMP/output.default
     suite_addTest testWhitelist
@@ -744,6 +753,12 @@ suite(){
         suite_addTest testNarrowingKeepsTheMatchList
     else
         echo 'Neither GNU grep nor ugrep is available so we do not compare the narrowed prefiltering with the direct one.'
+    fi
+    if command -v make >/dev/null 2>/dev/null
+    then
+        suite_addTest testMakeRunsTheSelfSpellingTest
+    else
+        echo 'Make is not available so we do not test its targets.'
     fi
     if command -v git >/dev/null 2>/dev/null
     then

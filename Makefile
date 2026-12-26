@@ -39,7 +39,7 @@ test:
 	/bin/bash -c 'source test/tests.sh'
 
 test_self:
-	env -i SHUNIT_PREFIX=${SHUNIT_PREFIX}test/self-spelling-test.sh
+	env -i SHUNIT_PREFIX=${SHUNIT_PREFIX} test/self-spelling-test.sh
 
 prepare_environment:
 	sudo apt-get update -qq
