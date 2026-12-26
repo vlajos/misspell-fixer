@@ -89,7 +89,7 @@ function decide_narrowing {
 
 function list_files_from_find {
     find\
-        ${directories[*]}\
+        "${directories[@]}"\
         $cmd_part_ignore\
         -type f\
         -and \( $opt_name_filter \)\
@@ -247,24 +247,48 @@ function apply_whitelist_on_prefiltered_list {
     fi
 }
 
+# The whitelist is a list of regular expressions, so a saved match has to
+# be one which matches itself: the characters with a meaning there are
+# written as a one character set (or with a backslash), which reads the
+# same way as a basic and as an extended expression. The dot stays: it
+# matches itself too, and the usual entries stay readable.
+function escape_matches_for_whitelist {
+    awk '{
+        out = ""
+        n = length($0)
+        for (i = 1; i <= n; i++) {
+            c = substr($0, i, 1)
+            if (c == "\\") {
+                c = "[\\\\]"
+            } else if (c == "^") {
+                c = "\\^"
+            } else if (index("[]*()?+{|$", c)) {
+                c = "[" c "]"
+            }
+            out = out c
+        }
+        print "^" out
+    }'
+}
+
 function iterate_through_prefiltered_files {
     local iteration=$1
     local iteration_tmp_file=$2
 
+    # A match is "filename:line:pattern". The file name can have colons
+    # in it, so the line and the pattern are taken from the end.
     "$GREP"\
         --text\
         -f <(\
-            cut\
-            -d ':'\
-            -f 3\
+            sed\
+            -e 's/^.*:[0-9][0-9]*://'\
             "$iteration_tmp_file.matches.all"
             )\
         "$tmpfile.prepared.sed.all_rules"\
         >"$iteration_tmp_file.sed.matched_rules"
     warning "Iteration $iteration: processing."
-    cut\
-        -d ':'\
-        -f 1\
+    sed\
+        -e 's/:[0-9][0-9]*:[^:]*$//'\
         "$iteration_tmp_file.matches.all"|\
     sort -u >"$iteration_tmp_file.matched_files"
     # The file names are passed as arguments (not as part of the command
@@ -314,9 +338,8 @@ function iterate_through_targets {
     if [[ -s $iteration_tmp_file.matches.all ]]; then
         if [[ $opt_whitelist_save = 1 ]]; then
             warning "Saving found misspells into $opt_whitelist_filename."
-            sed\
-                -e 's/^/^/'\
-                "$iteration_tmp_file.matches.all"\
+            escape_matches_for_whitelist\
+                <"$iteration_tmp_file.matches.all"\
                 >> "$opt_whitelist_filename"
             retval=11
         else
@@ -384,10 +407,25 @@ function apply_rules_on_one_file {
         fi
     fi
 
+    local match
+    local line
+    local pattern
     "${sed[@]}" -f <(
-        "$GREP" --text "$filename" "$all_matches"|\
-        cut -d ':' -f 2,3|\
-        while IFS=: read -r line pattern; do
+        # The matches of this file: "filename:line:pattern". The file
+        # name is not a pattern here, it has to be there as it is.
+        "$GREP" --text -F -e "$filename:" "$all_matches"|\
+        while IFS= read -r match; do
+            if [[ $match != "$filename":* ]]; then
+                continue
+            fi
+            match=${match#"$filename":}
+            line=${match%%:*}
+            pattern=${match#*:}
+            if [[ ! $line =~ ^[0-9]+$ || $pattern = *:* ]]; then
+                # a match of another file, which has this name as the
+                # start of its own name
+                continue
+            fi
             "$GREP" --text -e "$pattern" "$sed_rules_matched"|sed "s/^/$line/"
         done
     ) "$filename"

@@ -261,6 +261,80 @@ testInterruptedFixLeavesNoWorkFile(){
     rm -f $TEMP/empty $TEMP/work/0.txt.$fix
 }
 
+# File names with characters which mean something in a regular expression
+# or in the "filename:line:pattern" list of the matches, in a directory
+# with a space in its name. Some names look like the others as patterns
+# (a.txt, aXtxt), and some start with the name of another one.
+ODD_FILE_NAMES=('a:b.txt' 'a:1:b.txt' 'a[1].txt' 'a*b.txt' 'a?b.txt'
+    'a$b.txt' 'a\b.txt' 'a(b).txt' 'a+b.txt' 'a^b.txt' 'a.txt' 'aXtxt'
+    'a.txt.old' 'a.txt:2:x')
+
+createOddFiles(){
+    local name
+    rm -rf "$TEMP/odd dir"
+    mkdir "$TEMP/odd dir"
+    for name in "${ODD_FILE_NAMES[@]}"; do
+        printf 'first line\naccid''ently\n' >"$TEMP/odd dir/$name"
+    done
+    # the same typo in another line of a file with a similar name
+    printf 'accid''ently\nsecond line\n' >"$TEMP/odd dir/aXtxt"
+}
+
+# The argument is the expected number of the fixed files.
+assertOddFilesFixed(){
+    local name
+    local fixed=0
+    for name in "${ODD_FILE_NAMES[@]}"; do
+        if grep -q '^accidentally$' "$TEMP/odd dir/$name" &&
+            ! grep -q 'accid''ently' "$TEMP/odd dir/$name"
+        then
+            fixed=$((fixed + 1))
+        elif [[ $1 != 0 ]]; then
+            echo "not fixed: $name"
+        fi
+    done
+    assertSame 'The number of the fixed files differs.' "$1" "$fixed"
+}
+
+testOddFileNames(){
+    local options
+    for options in -rn -frn -r; do
+        createOddFiles
+        cd $TEMP
+        $RUN $options 'odd dir'
+        assertSame "Not fixed in one iteration with $options." 1 $?
+        cd -
+        assertOddFilesFixed ${#ODD_FILE_NAMES[@]}
+    done
+    # the backups of the last run are the original files
+    assertSame 'The number of the backups differs.' ${#ODD_FILE_NAMES[@]}\
+        "$(find "$TEMP/odd dir" -name '*.BAK' -exec grep -l 'accid''ently' {} +|wc -l|tr -d ' ')"
+
+    # a dry run shows the fix of every file
+    createOddFiles
+    cd $TEMP
+    TMP=$($RUN -s 'odd dir' 2>/dev/null|grep -c '^+accidentally$')
+    cd -
+    assertSame 'The number of the diffs differs.' ${#ODD_FILE_NAMES[@]} "$TMP"
+    assertOddFilesFixed 0
+    rm -rf "$TEMP/odd dir"
+}
+
+# A saved whitelist has to match the files it was saved from, whatever
+# is in their names.
+testWhitelistWithOddFileNames(){
+    createOddFiles
+    cd $TEMP
+    $RUN -W 'odd dir'
+    assertSame 11 $?
+    $RUN -rn 'odd dir'
+    assertSame 'Whitelisted matches were found.' 0 $?
+    assertOddFilesFixed 0
+    rm .misspell-fixer.ignore
+    cd -
+    rm -rf "$TEMP/odd dir"
+}
+
 testMultipleFileNames(){
     cp $TEMP/work/0.txt $TEMP/work/1.txt
     cp -a test/expecteds/0.txt $TEMP/expected/0.txt
@@ -838,6 +912,8 @@ suite(){
     suite_addTest testSettingsDoNotLeakIntoTheNextRun
     suite_addTest testOnlyDir
     suite_addTest testSpaceInFileName
+    suite_addTest testOddFileNames
+    suite_addTest testWhitelistWithOddFileNames
     suite_addTest testApostropheInFileName
     suite_addTest testShellSyntaxInFileName
     suite_addTest testReadOnlyWorkingDirectory

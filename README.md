@@ -80,6 +80,7 @@ The ignore file format follows the prefiltering temporary result format:
 * `-w filename` Specify a custom ignore file path (overrides default ignore file locations).
 
 The ignore file functions as a grep exclusion list, applied after the prefiltering step.
+Its lines are regular expressions, so `-W` writes the characters of a file name which have a meaning there as a one character set (`a[1].txt` is saved as `a[[]1[]].txt`).
 This enables exclusion of specific prefixes or entire files.
 To exclude complete files, use only the filename:
 
