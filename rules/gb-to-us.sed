@@ -1,4 +1,7 @@
 #!/bin/sed
+s/accoutrements/accouterments/g
+s/ACCOUTREMENTS/ACCOUTERMENTS/g
+s/Accoutrements/Accouterments/g
 s/amortised/amortized/g
 s/AMORTISED/AMORTIZED/g
 s/Amortised/Amortized/g
@@ -23,9 +26,15 @@ s/Counsellor/Counselor/g
 s/criticised/criticized/g
 s/CRITICISED/CRITICIZED/g
 s/Criticised/Criticized/g
+s/customising/customizing/g
+s/CUSTOMISING/CUSTOMIZING/g
+s/Customising/Customizing/g
 s/emphasised/emphasized/g
 s/EMPHASISED/EMPHASIZED/g
 s/Emphasised/Emphasized/g
+s/factorisation/factorization/g
+s/FACTORISATION/FACTORIZATION/g
+s/Factorisation/Factorization/g
 s/minimise/minimize/g
 s/MINIMISE/MINIMIZE/g
 s/Minimise/Minimize/g

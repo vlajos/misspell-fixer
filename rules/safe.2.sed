@@ -359,6 +359,9 @@ s/\bAbilties\b/Abilities/g
 s/\babilty\b/ability/g
 s/\bABILTY\b/ABILITY/g
 s/\bAbilty\b/Ability/g
+s/\babiove\b/above/g
+s/\bABIOVE\b/ABOVE/g
+s/\bAbiove\b/Above/g
 s/\babondon\b/abandon/g
 s/\bABONDON\b/ABANDON/g
 s/\bAbondon\b/Abandon/g
@@ -590,6 +593,9 @@ s/\bActivites\b/Activities/g
 s/\bactivly\b/actively/g
 s/\bACTIVLY\b/ACTIVELY/g
 s/\bActivly\b/Actively/g
+s/\bacual/actual/g
+s/\bACUAL/ACTUAL/g
+s/\bAcual/Actual/g
 s/\bacuracy\b/accuracy/g
 s/\bACURACY\b/ACCURACY/g
 s/\bAcuracy\b/Accuracy/g
@@ -1163,6 +1169,9 @@ s/\bAnual\b/Annual/g
 s/\banulled\b/annulled/g
 s/\bANULLED\b/ANNULLED/g
 s/\bAnulled\b/Annulled/g
+s/\banway/anyway/g
+s/\bANWAY/ANYWAY/g
+s/\bAnway/Anyway/g
 s/\banwsered\b/answered/g
 s/\bANWSERED\b/ANSWERED/g
 s/\bAnwsered\b/Answered/g
@@ -1706,6 +1715,12 @@ s/\bBankrupcy\b/Bankruptcy/g
 s/\bbanruptcy\b/bankruptcy/g
 s/\bBANRUPTCY\b/BANKRUPTCY/g
 s/\bBanruptcy\b/Bankruptcy/g
+s/\bbarrer\b/barrier/g
+s/\bBARRER\b/BARRIER/g
+s/\bBarrer\b/Barrier/g
+s/\bbarrers\b/barriers/g
+s/\bBARRERS\b/BARRIERS/g
+s/\bBarrers\b/Barriers/g
 s/\bbasicaly\b/basically/g
 s/\bBASICALY\b/BASICALLY/g
 s/\bBasicaly\b/Basically/g
@@ -4160,6 +4175,9 @@ s/\bEratically\b/Erratically/g
 s/\beraticly\b/erratically/g
 s/\bERATICLY\b/ERRATICALLY/g
 s/\bEraticly\b/Erratically/g
+s/\berraneously\b/erroneously/g
+s/\bERRANEOUSLY\b/ERRONEOUSLY/g
+s/\bErraneously\b/Erroneously/g
 s/\berrupted\b/erupted/g
 s/\bERRUPTED\b/ERUPTED/g
 s/\bErrupted\b/Erupted/g
@@ -10499,6 +10517,9 @@ s/\bUblisher\b/Publisher/g
 s/\buise\b/use/g
 s/\bUISE\b/USE/g
 s/\bUise\b/Use/g
+s/\buless\b/unless/g
+s/\bULESS\b/UNLESS/g
+s/\bUless\b/Unless/g
 s/\bultimely\b/ultimately/g
 s/\bULTIMELY\b/ULTIMATELY/g
 s/\bUltimely\b/Ultimately/g
@@ -11189,12 +11210,6 @@ s/\bZeebra\b/Zebra/g
 s/a'ready/already/g
 s/A'READY/ALREADY/g
 s/A'ready/Already/g
-s/abbott/abort/g
-s/ABBOTT/ABORT/g
-s/Abbott/Abort/g
-s/abiove/above/g
-s/ABIOVE/ABOVE/g
-s/Abiove/Above/g
 s/abouve/above/g
 s/ABOUVE/ABOVE/g
 s/Abouve/Above/g
@@ -11222,9 +11237,6 @@ s/Accompagning/Accompanying/g
 s/accordinly/accordingly/g
 s/ACCORDINLY/ACCORDINGLY/g
 s/Accordinly/Accordingly/g
-s/accoutrements/accouterments/g
-s/ACCOUTREMENTS/ACCOUTERMENTS/g
-s/Accoutrements/Accouterments/g
 s/accreting/accrediting/g
 s/ACCRETING/ACCREDITING/g
 s/Accreting/Accrediting/g
@@ -11249,9 +11261,6 @@ s/Actuall\b/Actual/g
 s/actullay/actually/g
 s/ACTULLAY/ACTUALLY/g
 s/Actullay/Actually/g
-s/acual/actual/g
-s/ACUAL/ACTUAL/g
-s/Acual/Actual/g
 s/addesses/addresses/g
 s/ADDESSES/ADDRESSES/g
 s/Addesses/Addresses/g
@@ -11354,9 +11363,6 @@ s/Analoguous/Analogous/g
 s/ancilliary/ancillary/g
 s/ANCILLIARY/ANCILLARY/g
 s/Ancilliary/Ancillary/g
-s/anway/anyway/g
-s/ANWAY/ANYWAY/g
-s/Anway/Anyway/g
 s/apilogue/epilogue/g
 s/APILOGUE/EPILOGUE/g
 s/Apilogue/Epilogue/g
@@ -11486,9 +11492,6 @@ s/Awrning/Warning/g
 s/backards/backwards/g
 s/BACKARDS/BACKWARDS/g
 s/Backards/Backwards/g
-s/barrer/barrier/g
-s/BARRER/BARRIER/g
-s/Barrer/Barrier/g
 s/becaause/because/g
 s/BECAAUSE/BECAUSE/g
 s/Becaause/Because/g
@@ -11822,9 +11825,6 @@ s/Correspondances/Correspondences/g
 s/corrresponding/corresponding/g
 s/CORRRESPONDING/CORRESPONDING/g
 s/Corrresponding/Corresponding/g
-s/corse/coarse/g
-s/CORSE/COARSE/g
-s/Corse/Coarse/g
 s/cosntructed/constructed/g
 s/COSNTRUCTED/CONSTRUCTED/g
 s/Cosntructed/Constructed/g
@@ -11852,9 +11852,6 @@ s/Curently/Currently/g
 s/curretly/currently/g
 s/CURRETLY/CURRENTLY/g
 s/Curretly/Currently/g
-s/customising/customizing/g
-s/CUSTOMISING/CUSTOMIZING/g
-s/Customising/Customizing/g
 s/daclaration/declaration/g
 s/DACLARATION/DECLARATION/g
 s/Daclaration/Declaration/g
@@ -12026,9 +12023,6 @@ s/Empiricaly/Empirically/g
 s/epilgoue/epilogue/g
 s/EPILGOUE/EPILOGUE/g
 s/Epilgoue/Epilogue/g
-s/erraneously/erroneously/g
-s/ERRANEOUSLY/ERRONEOUSLY/g
-s/Erraneously/Erroneously/g
 s/esily/easily/g
 s/ESILY/EASILY/g
 s/Esily/Easily/g
@@ -12107,9 +12101,6 @@ s/Extrapoliate/Extrapolate/g
 s/extrat\b/extract/g
 s/EXTRAT\b/EXTRACT/g
 s/Extrat\b/Extract/g
-s/factorisation/factorization/g
-s/FACTORISATION/FACTORIZATION/g
-s/Factorisation/Factorization/g
 s/featues/features/g
 s/FEATUES/FEATURES/g
 s/Featues/Features/g
@@ -12185,9 +12176,6 @@ s/Probabily/Probability/g
 s/procesors/processors/g
 s/PROCESORS/PROCESSORS/g
 s/Procesors/Processors/g
-s/programmes/programmers/g
-s/PROGRAMMES/PROGRAMMERS/g
-s/Programmes/Programmers/g
 s/realiable/reliable/g
 s/REALIABLE/RELIABLE/g
 s/Realiable/Reliable/g
@@ -12263,9 +12251,6 @@ s/Thounsands/Thousands/g
 s/typicall\b/typical/g
 s/TYPICALL\b/TYPICAL/g
 s/Typicall\b/Typical/g
-s/uless/unless/g
-s/ULESS/UNLESS/g
-s/Uless/Unless/g
 s/vaues/values/g
 s/VAUES/VALUES/g
 s/Vaues/Values/g

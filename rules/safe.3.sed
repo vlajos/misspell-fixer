@@ -80,9 +80,6 @@ s/\bAccompagnying\b/Accompanying/g
 s/\baccordint\b/according/g
 s/\bACCORDINT\b/ACCORDING/g
 s/\bAccordint\b/According/g
-s/\baccout\b/account/g
-s/\bACCOUT\b/ACCOUNT/g
-s/\bAccout\b/Account/g
 s/\bacess\b/access/g
 s/\bACESS\b/ACCESS/g
 s/\bAcess\b/Access/g
@@ -719,9 +716,6 @@ s/\bCalulates\b/Calculates/g
 s/\bcalulating\b/calculating/g
 s/\bCALULATING\b/CALCULATING/g
 s/\bCalulating\b/Calculating/g
-s/\bcancelation\b/cancellation/g
-s/\bCANCELATION\b/CANCELLATION/g
-s/\bCancelation\b/Cancellation/g
 s/\bcapabilies\b/capabilities/g
 s/\bCAPABILIES\b/CAPABILITIES/g
 s/\bCapabilies\b/Capabilities/g

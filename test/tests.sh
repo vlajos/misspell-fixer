@@ -522,6 +522,8 @@ testKeepPermissionsFast(){
         assertFalse "Permissions broken:$i" $?
         chmod 644 "$TEMP/work/${i:3}.txt"
     done
+    # only u.txt was readable and writable
+    cp -a test/expecteds/u.txt $TEMP/expected/
     diff -ruwb $TEMP/expected/ $TEMP/work/
     assertTrue 'Expected output differs.' $?
 }
@@ -733,6 +735,59 @@ testWordsOfTheResolvedContradictions(){
     cd $TEMP
     $RUN -rn work/1.txt
     assertSame 'The words were not fixed in one iteration.' 1 $?
+    cd -
+    diff -u $TEMP/expected/1.txt $TEMP/work/1.txt
+    assertTrue 'Expected output differs.' $?
+    rm $TEMP/work/1.txt $TEMP/expected/1.txt
+}
+
+# Rules which matched inside of longer words changed real words too
+# (the first word of this list became "halways"). These words stay now.
+testRealWordsAreNotChanged(){
+    {
+        echo 'hallways bellwether bellwethers zealot zealots cadres padres'
+        echo 'accoutrements carefully carefuller stomachache commingle'
+        echo 'commingled depressions repressions cancelation'
+        echo 'Abbott corset corsets programmes Barrera customising'
+        echo 'factorisation ferrosilicon labiovelar subterraneously'
+        echo 'bevelment manway underriver vacual Caswellite virtuless'
+    } >$TEMP/work/1.txt
+    cp $TEMP/work/1.txt $TEMP/expected/1.txt
+    cd $TEMP
+    $RUN -rnRVDu work/1.txt
+    assertSame 'Something was found in the real words.' 0 $?
+    cd -
+    diff -u $TEMP/expected/1.txt $TEMP/work/1.txt
+    assertTrue 'Real words were changed.' $?
+    rm $TEMP/work/1.txt $TEMP/expected/1.txt
+}
+
+# The typos of the same rules are still fixed where they are words (or
+# the start, the end of words).
+testTyposOfTheNarrowedRulesAreFixed(){
+    {
+        printf 'all''ways we''ther\n'
+        printf 'acc''out acc''outs acc''outing care''full cha''che cha''ched\n'
+        printf 'com''ming upcom''ming incom''ming epr''essions er''ros\n'
+        printf 'elm''ent elm''ents der''rive der''rives as''well\n'
+        printf 'bar''rer bar''rers abi''ove erran''eously an''way an''ways\n'
+        printf 'acu''al acu''ally ule''ss\n'
+        printf 'deri''vate deri''vates\n'
+        printf 'accoutr''ements custo''mising factori''sation\n'
+    } >$TEMP/work/1.txt
+    {
+        echo 'always whether'
+        echo 'account accounts accounting careful cache cached'
+        echo 'coming upcoming incoming expressions errors'
+        echo 'element elements derive derives as well'
+        echo 'barrier barriers above erroneously anyway anyways'
+        echo 'actual actually unless'
+        echo 'derivative derivatives'
+        echo 'accouterments customizing factorization'
+    } >$TEMP/expected/1.txt
+    cd $TEMP
+    $RUN -rnRVug work/1.txt
+    assertSame 'The typos were not fixed in one iteration.' 1 $?
     cd -
     diff -u $TEMP/expected/1.txt $TEMP/work/1.txt
     assertTrue 'Expected output differs.' $?
@@ -1010,6 +1065,8 @@ suite(){
     suite_addTest testWordsOfTheResolvedContradictions
     suite_addTest testMoreTyposInOneLine
     suite_addTest testMoreTyposInOneLineNarrowed
+    suite_addTest testRealWordsAreNotChanged
+    suite_addTest testTyposOfTheNarrowedRulesAreFixed
     suite_addTest testLineNumbersOfABigFile
     suite_addTest testGrepCanBeNamed
     suite_addTest testGrepVersionCheck

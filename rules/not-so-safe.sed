@@ -8,12 +8,6 @@ s/\bWanna\b/Want to/g
 s/addresse\b/address/g
 s/ADDRESSE\b/ADDRESS/g
 s/Addresse\b/Address/g
-s/adres\b/address/g
-s/ADRES\b/ADDRESS/g
-s/Adres\b/Address/g
-s/alot/a lot/g
-s/ALOT/A LOT/g
-s/Alot/A lot/g
 s/buitins/builtin's/g
 s/BUITINS/BUILTIN'S/g
 s/Buitins/Builtin's/g
@@ -23,6 +17,12 @@ s/Canot/Can't/g
 s/decompressions/decompression's/g
 s/DECOMPRESSIONS/DECOMPRESSION'S/g
 s/Decompressions/Decompression's/g
+s/derivates/derivatives/g
+s/DERIVATES/DERIVATIVES/g
+s/Derivates/Derivatives/g
+s/derivate/derivative/g
+s/DERIVATE/DERIVATIVE/g
+s/Derivate/Derivative/g
 s/desn't/doesn't/g
 s/DESN'T/DOESN'T/g
 s/Desn't/Doesn't/g

@@ -1,4 +1,7 @@
 #!/bin/sed
+s/\ballways\b/always/g
+s/\bALLWAYS\b/ALWAYS/g
+s/\bAllways\b/Always/g
 s/\benviroment\b/environment/g
 s/\bENVIROMENT\b/ENVIRONMENT/g
 s/\bEnviroment\b/Environment/g
@@ -41,6 +44,9 @@ s/\bUpto\b/Up to/g
 s/\busefull\b/useful/g
 s/\bUSEFULL\b/USEFUL/g
 s/\bUsefull\b/Useful/g
+s/\bwether\b/whether/g
+s/\bWETHER\b/WHETHER/g
+s/\bWether\b/Whether/g
 s/accesor/accessor/g
 s/ACCESOR/ACCESSOR/g
 s/Accesor/Accessor/g
@@ -59,9 +65,6 @@ s/Aleady/Already/g
 s/alllocation/allocation/g
 s/ALLLOCATION/ALLOCATION/g
 s/Alllocation/Allocation/g
-s/allways/always/g
-s/ALLWAYS/ALWAYS/g
-s/Allways/Always/g
 s/amout/amount/g
 s/AMOUT/AMOUNT/g
 s/Amout/Amount/g
@@ -296,9 +299,6 @@ s/Unkown/Unknown/g
 s/usefull\b/useful/g
 s/USEFULL\b/USEFUL/g
 s/Usefull\b/Useful/g
-s/wether/whether/g
-s/WETHER/WHETHER/g
-s/Wether/Whether/g
 s/wierd/weird/g
 s/WIERD/WEIRD/g
 s/Wierd/Weird/g

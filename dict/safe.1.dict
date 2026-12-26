@@ -2,6 +2,9 @@
 \bFeburary\b|February
 \bGameboy\b|Game Boy
 \baccessable\b|accessible
+\baccout\b|account
+\baccouting\b|accounting
+\baccouts\b|accounts
 \bactualy\b|actually
 \baddtional\b|additional
 \bagressive\b|aggressive
@@ -16,6 +19,7 @@
 \bargment|argument
 \bartifical\b|artificial
 \bartifically\b|artificially
+\baswell\b|as well
 \battemp\b|attempt
 \battemts\b|attempts
 \bauxilary\b|auxiliary
@@ -27,6 +31,8 @@
 \bbeeing\b|being
 \bbetwen\b|between
 \bbewteen\b|between
+\bcarefull\b|careful
+\bchache|cache
 \bcharachters\b|characters
 \bcharactor\b|character
 \bchilden\b|children
@@ -42,6 +48,7 @@
 \bcontroled\b|controlled
 \bdecendents\b|descendants
 \bdependant\b|dependent
+\bderrive|derive
 \bdescibed\b|described
 \bdescripton\b|description
 \bdimention\b|dimension
@@ -50,8 +57,11 @@
 \bdivison\b|division
 \bdupicate\b|duplicate
 \befficent\b|efficient
+\belment|element
 \benviromental\b|environmental
+\bepressions\b|expressions
 \bequivelant\b|equivalent
+\berros\b|errors
 \beventhough\b|even though
 \beverytime\b|every time
 \bextremly\b|extremely
@@ -126,7 +136,6 @@
 absense|absence
 accidentaly|accidentally
 accomodating|accommodating
-accout|account
 acess|access
 addreses|addresses
 algorthm|algorithm
@@ -151,7 +160,6 @@ arguemnt|argument
 arugment|argument
 arument|argument
 assigments|assignments
-aswell|as well
 atomicly|atomically
 atributes|attributes
 attibute|attribute
@@ -176,10 +184,7 @@ boundery|boundary
 bulitin|builtin
 calcuations|calculations
 calculcate|calculate
-cancelation|cancellation
-carefull|careful
 catagori|categori
-chache|cache
 changable|changeable
 chaning|changing
 characeters|characters
@@ -187,7 +192,7 @@ chould|could
 chracters|characters
 chracter|character
 coalesed|coalesced
-comming|coming
+comming\b|coming
 compability|compatibility
 comparsion|comparison
 compatibile|compatible
@@ -222,10 +227,7 @@ defitions|deviations
 depedent|dependent
 dependecies|dependencies
 depricated|deprecated
-derivates|derivatives
-derivate|derivative
 derrived|derived
-derrive|derive
 desination|designation
 desireable|desirable
 destoyed|destroyed
@@ -235,13 +237,10 @@ distribtution|distributions
 dynamicaly|dynamically
 easilly|easily
 eliminte|eliminate
-elment|element
 elsewere|elsewhere
 emptry|empty
 entirity|entirely
-epressions|expressions
 errorneous|erroneous
-erros|errors
 excpetions|exceptions
 exmaple|example
 expession|expression

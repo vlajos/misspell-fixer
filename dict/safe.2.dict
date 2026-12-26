@@ -118,6 +118,7 @@
 \baberation\b|aberration
 \babilties\b|abilities
 \babilty\b|ability
+\babiove\b|above
 \babondon\b|abandon
 \babondoned\b|abandoned
 \babondoning\b|abandoning
@@ -195,6 +196,7 @@
 \bacquited\b|acquitted
 \bactivites\b|activities
 \bactivly\b|actively
+\bacual|actual
 \bacuracy\b|accuracy
 \bacused\b|accused
 \bacustom\b|accustom
@@ -386,6 +388,7 @@
 \banthropolgy\b|anthropology
 \banual\b|annual
 \banulled\b|annulled
+\banway|anyway
 \banwsered\b|answered
 \banyhwere\b|anywhere
 \banyother\b|any other
@@ -567,6 +570,8 @@
 \bbandwith\b|bandwidth
 \bbankrupcy\b|bankruptcy
 \bbanruptcy\b|bankruptcy
+\bbarrer\b|barrier
+\bbarrers\b|barriers
 \bbasicaly\b|basically
 \bbasicly\b|basically
 \bbcak\b|back
@@ -1385,6 +1390,7 @@
 \beratic\b|erratic
 \beratically\b|erratically
 \beraticly\b|erratically
+\berraneously\b|erroneously
 \berrupted\b|erupted
 \besential\b|essential
 \besle\b|else
@@ -3498,6 +3504,7 @@
 \bubiquitious\b|ubiquitous
 \bublisher\b|publisher
 \buise\b|use
+\buless\b|unless
 \bultimely\b|ultimately
 \bunacompanied\b|unaccompanied
 \bunahppy\b|unhappy
@@ -3728,8 +3735,6 @@
 \byuo\b|you
 \bzeebra\b|zebra
 a'ready|already
-abbott|abort
-abiove|above
 abouve|above
 acccepted|accepted
 accees|access
@@ -3739,7 +3744,6 @@ acceses|accesses
 accestor|accessor
 accompagning|accompanying
 accordinly|accordingly
-accoutrements|accouterments
 accreting|accrediting
 accumlator|accumulator
 accummulating|accumulating
@@ -3748,7 +3752,6 @@ acessable|accessible
 achive|archive
 actuall\b|actual
 actullay|actually
-acual|actual
 addesses|addresses
 additionnal|additional
 addressibility|addressability
@@ -3783,7 +3786,6 @@ alsoneeds|also_needs
 amendement|amendment
 analoguous|analogous
 ancilliary|ancillary
-anway|anyway
 apilogue|epilogue
 aplications|applications
 appearantly|apparently
@@ -3827,7 +3829,6 @@ avoidpaste|avoid_paste
 avove|above
 awrning|warning
 backards|backwards
-barrer|barrier
 becaause|because
 becacdd|because
 becauae|because
@@ -3939,7 +3940,6 @@ correspending|corresponding
 correspnding|corresponding
 correspondances|correspondences
 corrresponding|corresponding
-corse|coarse
 cosntructed|constructed
 costant|constant
 counterpoart|counterpart
@@ -3949,7 +3949,6 @@ curefuly|carefully
 cureful|careful
 curently|currently
 curretly|currently
-customising|customizing
 daclaration|declaration
 daplicating|duplicating
 dealloacte|deallocate
@@ -4007,7 +4006,6 @@ ellision|elision
 elsehwere|elsewhere
 empiricaly|empirically
 epilgoue|epilogue
-erraneously|erroneously
 esily|easily
 esitmate|estimate
 essentailly|essentially
@@ -4034,7 +4032,6 @@ extened|extended
 exteral|external
 extrapoliate|extrapolate
 extrat\b|extract
-factorisation|factorization
 featues|features
 flattenning|flattening
 functionon|function
@@ -4060,7 +4057,6 @@ preceds|precedes
 probabilty|probability
 probabily|probability
 procesors|processors
-programmes|programmers
 realiable|reliable
 recommanded|recommended
 recommened|recommend
@@ -4086,5 +4082,4 @@ specifyed|specified
 sucesss|success
 thounsands|thousands
 typicall\b|typical
-uless|unless
 vaues|values

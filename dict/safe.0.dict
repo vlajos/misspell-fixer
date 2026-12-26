@@ -1,3 +1,4 @@
+\ballways\b|always
 \benviroment\b|environment
 \bequivelent\b|equivalent
 \boccuring\b|occurring
@@ -12,13 +13,13 @@
 \bstatment\b|statement
 \bupto\b|up to
 \busefull\b|useful
+\bwether\b|whether
 accesor|accessor
 accidently|accidentally
 accomodate|accommodate
 accross|across
 aleady|already
 alllocation|allocation
-allways|always
 amout|amount
 aquired|acquired
 aquires|acquires
@@ -97,5 +98,4 @@ threshhold|threshold
 transfered|transferred
 unkown|unknown
 usefull\b|useful
-wether|whether
 wierd|weird

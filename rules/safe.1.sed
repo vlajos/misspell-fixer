@@ -11,6 +11,15 @@ s/\bGameboy\b/Game Boy/g
 s/\baccessable\b/accessible/g
 s/\bACCESSABLE\b/ACCESSIBLE/g
 s/\bAccessable\b/Accessible/g
+s/\baccout\b/account/g
+s/\bACCOUT\b/ACCOUNT/g
+s/\bAccout\b/Account/g
+s/\baccouting\b/accounting/g
+s/\bACCOUTING\b/ACCOUNTING/g
+s/\bAccouting\b/Accounting/g
+s/\baccouts\b/accounts/g
+s/\bACCOUTS\b/ACCOUNTS/g
+s/\bAccouts\b/Accounts/g
 s/\bactualy\b/actually/g
 s/\bACTUALY\b/ACTUALLY/g
 s/\bActualy\b/Actually/g
@@ -53,6 +62,9 @@ s/\bArtifical\b/Artificial/g
 s/\bartifically\b/artificially/g
 s/\bARTIFICALLY\b/ARTIFICIALLY/g
 s/\bArtifically\b/Artificially/g
+s/\baswell\b/as well/g
+s/\bASWELL\b/AS WELL/g
+s/\bAswell\b/As well/g
 s/\battemp\b/attempt/g
 s/\bATTEMP\b/ATTEMPT/g
 s/\bAttemp\b/Attempt/g
@@ -86,6 +98,12 @@ s/\bBetwen\b/Between/g
 s/\bbewteen\b/between/g
 s/\bBEWTEEN\b/BETWEEN/g
 s/\bBewteen\b/Between/g
+s/\bcarefull\b/careful/g
+s/\bCAREFULL\b/CAREFUL/g
+s/\bCarefull\b/Careful/g
+s/\bchache/cache/g
+s/\bCHACHE/CACHE/g
+s/\bChache/Cache/g
 s/\bcharachters\b/characters/g
 s/\bCHARACHTERS\b/CHARACTERS/g
 s/\bCharachters\b/Characters/g
@@ -131,6 +149,9 @@ s/\bDecendents\b/Descendants/g
 s/\bdependant\b/dependent/g
 s/\bDEPENDANT\b/DEPENDENT/g
 s/\bDependant\b/Dependent/g
+s/\bderrive/derive/g
+s/\bDERRIVE/DERIVE/g
+s/\bDerrive/Derive/g
 s/\bdescibed\b/described/g
 s/\bDESCIBED\b/DESCRIBED/g
 s/\bDescibed\b/Described/g
@@ -155,12 +176,21 @@ s/\bDupicate\b/Duplicate/g
 s/\befficent\b/efficient/g
 s/\bEFFICENT\b/EFFICIENT/g
 s/\bEfficent\b/Efficient/g
+s/\belment/element/g
+s/\bELMENT/ELEMENT/g
+s/\bElment/Element/g
 s/\benviromental\b/environmental/g
 s/\bENVIROMENTAL\b/ENVIRONMENTAL/g
 s/\bEnviromental\b/Environmental/g
+s/\bepressions\b/expressions/g
+s/\bEPRESSIONS\b/EXPRESSIONS/g
+s/\bEpressions\b/Expressions/g
 s/\bequivelant\b/equivalent/g
 s/\bEQUIVELANT\b/EQUIVALENT/g
 s/\bEquivelant\b/Equivalent/g
+s/\berros\b/errors/g
+s/\bERROS\b/ERRORS/g
+s/\bErros\b/Errors/g
 s/\beventhough\b/even though/g
 s/\bEVENTHOUGH\b/EVEN THOUGH/g
 s/\bEventhough\b/Even though/g
@@ -383,9 +413,6 @@ s/Accidentaly/Accidentally/g
 s/accomodating/accommodating/g
 s/ACCOMODATING/ACCOMMODATING/g
 s/Accomodating/Accommodating/g
-s/accout/account/g
-s/ACCOUT/ACCOUNT/g
-s/Accout/Account/g
 s/acess/access/g
 s/ACESS/ACCESS/g
 s/Acess/Access/g
@@ -458,9 +485,6 @@ s/Arument/Argument/g
 s/assigments/assignments/g
 s/ASSIGMENTS/ASSIGNMENTS/g
 s/Assigments/Assignments/g
-s/aswell/as well/g
-s/ASWELL/AS WELL/g
-s/Aswell/As well/g
 s/atomicly/atomically/g
 s/ATOMICLY/ATOMICALLY/g
 s/Atomicly/Atomically/g
@@ -533,18 +557,9 @@ s/Calcuations/Calculations/g
 s/calculcate/calculate/g
 s/CALCULCATE/CALCULATE/g
 s/Calculcate/Calculate/g
-s/cancelation/cancellation/g
-s/CANCELATION/CANCELLATION/g
-s/Cancelation/Cancellation/g
-s/carefull/careful/g
-s/CAREFULL/CAREFUL/g
-s/Carefull/Careful/g
 s/catagori/categori/g
 s/CATAGORI/CATEGORI/g
 s/Catagori/Categori/g
-s/chache/cache/g
-s/CHACHE/CACHE/g
-s/Chache/Cache/g
 s/changable/changeable/g
 s/CHANGABLE/CHANGEABLE/g
 s/Changable/Changeable/g
@@ -566,9 +581,9 @@ s/Chracter/Character/g
 s/coalesed/coalesced/g
 s/COALESED/COALESCED/g
 s/Coalesed/Coalesced/g
-s/comming/coming/g
-s/COMMING/COMING/g
-s/Comming/Coming/g
+s/comming\b/coming/g
+s/COMMING\b/COMING/g
+s/Comming\b/Coming/g
 s/compability/compatibility/g
 s/COMPABILITY/COMPATIBILITY/g
 s/Compability/Compatibility/g
@@ -671,18 +686,9 @@ s/Dependecies/Dependencies/g
 s/depricated/deprecated/g
 s/DEPRICATED/DEPRECATED/g
 s/Depricated/Deprecated/g
-s/derivates/derivatives/g
-s/DERIVATES/DERIVATIVES/g
-s/Derivates/Derivatives/g
-s/derivate/derivative/g
-s/DERIVATE/DERIVATIVE/g
-s/Derivate/Derivative/g
 s/derrived/derived/g
 s/DERRIVED/DERIVED/g
 s/Derrived/Derived/g
-s/derrive/derive/g
-s/DERRIVE/DERIVE/g
-s/Derrive/Derive/g
 s/desination/designation/g
 s/DESINATION/DESIGNATION/g
 s/Desination/Designation/g
@@ -710,9 +716,6 @@ s/Easilly/Easily/g
 s/eliminte/eliminate/g
 s/ELIMINTE/ELIMINATE/g
 s/Eliminte/Eliminate/g
-s/elment/element/g
-s/ELMENT/ELEMENT/g
-s/Elment/Element/g
 s/elsewere/elsewhere/g
 s/ELSEWERE/ELSEWHERE/g
 s/Elsewere/Elsewhere/g
@@ -722,15 +725,9 @@ s/Emptry/Empty/g
 s/entirity/entirely/g
 s/ENTIRITY/ENTIRELY/g
 s/Entirity/Entirely/g
-s/epressions/expressions/g
-s/EPRESSIONS/EXPRESSIONS/g
-s/Epressions/Expressions/g
 s/errorneous/erroneous/g
 s/ERRORNEOUS/ERRONEOUS/g
 s/Errorneous/Erroneous/g
-s/erros/errors/g
-s/ERROS/ERRORS/g
-s/Erros/Errors/g
 s/excpetions/exceptions/g
 s/EXCPETIONS/EXCEPTIONS/g
 s/Excpetions/Exceptions/g
