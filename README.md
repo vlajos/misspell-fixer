@@ -81,7 +81,7 @@ They are looked for in the current directory or in `.github/` (but not in both).
 
 ##### Ignored lines: `.misspell-fixer.ignore.lines`
 
-This is the file `-W` writes. It has one line for every accepted issue:
+The file of the ignored lines, `.misspell-fixer.ignore.lines`, is the one `-W` writes. It has one line for every accepted issue:
 
 `filename<TAB>matched word<TAB>text of the line`
 
@@ -93,7 +93,7 @@ An entry is lost when its line changes, also when Misspell Fixer fixes another t
 
 ##### Patterns: `.misspell-fixer.ignore`
 
-This file is written by hand. It follows the prefiltering temporary result format:
+The file of the patterns, `.misspell-fixer.ignore`, is written by hand. It follows the prefiltering temporary result format:
 
 `^filename:line number:matched word`
 
@@ -224,6 +224,7 @@ Proper `-w` (whole word) support requires grep version 2.28 or later.
 * diff
 * sort
 * cut
+* awk
 * cat, tr, comm, join (for narrowing the rules)
 * rm, cp, mv, mktemp
 * xargs

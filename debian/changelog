@@ -1,3 +1,32 @@
+misspell-fixer (0.7-1) unstable; urgency=medium
+
+  * Exit codes follow the usual convention: 0 when nothing was found or
+    a real run fixed everything, 1 when typos were found or remained,
+    100+ for errors. The help and the saving of the ignore file exit
+    with 0. (Earlier: the number of the iterations, 10 and 11.)
+  * Backups are named file.BAK, and an existing backup is kept.
+    (Earlier: file.PID.BAK.)
+  * -W saves the ignored issues by the text of their lines into
+    .misspell-fixer.ignore.lines, so the entries stay valid when the
+    lines move. The pattern file (.misspell-fixer.ignore) keeps working.
+  * Narrow the larger rule sets to the words of the target files before
+    searching. MISSPELL_FIXER_NARROW and MISSPELL_FIXER_GREP override
+    the choices.
+  * Report the targets which could not be listed with exit code 108.
+  * Skip the files with a newline in their name, with a warning.
+  * Keep the file when sed fails on it, fix read-only files in every
+    mode, and do not write next to the targets in a dry run.
+  * Handle file names with spaces, colons and other special characters,
+    and -N patterns with spaces.
+  * Work with the sed of BSD and macOS, and with older ugrep versions.
+  * Treat the compiled files (.class, .pyc, .o, .so, ...) as binary.
+  * Keep the temporary files in a private temporary directory.
+  * Dictionaries: remove the duplicated and the contradicting rules and
+    the rules changing correct words.
+  * Update docs.
+
+ -- Lajos Veres <vlajos+debian@gmail.com>  Fri, 01 Jan 2027 23:39:28 +0000
+
 misspell-fixer (0.6-1) unstable; urgency=medium
 
   * Disable the debug output's automated test since that's bash
