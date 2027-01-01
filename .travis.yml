@@ -5,7 +5,7 @@ arch:
 language: shell
 os:
     - linux
-dist: xenial
+dist: jammy
 
 addons:
   apt:
