@@ -352,25 +352,27 @@ function handle_parameter_conflicts {
 # the ignored lines next to it, with ".lines" after its name. They are
 # in the current directory or in .github, but not in both.
 function handle_whitelist_configfile {
-    local in_github=.github/$opt_whitelist_filename
-    local here=0
-    local there=0
+    local in_current_directory=$opt_whitelist_filename
+    local in_github_directory=.github/$opt_whitelist_filename
+    local found_in_current_directory=0
+    local found_in_github_directory=0
 
-    if [[ -s $opt_whitelist_filename || -s $opt_whitelist_filename.lines ]]
+    if [[ -s $in_current_directory || -s $in_current_directory.lines ]]; then
+        found_in_current_directory=1
+    fi
+    if [[ -s $in_github_directory || -s $in_github_directory.lines ]]; then
+        found_in_github_directory=1
+    fi
+    if [[ $found_in_current_directory = 1 &&\
+        $found_in_github_directory = 1 ]]
     then
-        here=1
-    fi
-    if [[ -s $in_github || -s $in_github.lines ]]; then
-        there=1
-    fi
-    if [[ $here = 1 && $there = 1 ]]; then
         warning "We found both .github/$opt_whitelist_filename and $opt_whitelist_filename."\
             " We can handle only one at the moment."
         return 105
     fi
 
-    if [[ $there = 1 ]]; then
-        opt_whitelist_filename=$in_github
+    if [[ $found_in_github_directory = 1 ]]; then
+        opt_whitelist_filename=$in_github_directory
     fi
     opt_ignored_lines_filename=$opt_whitelist_filename.lines
 }
