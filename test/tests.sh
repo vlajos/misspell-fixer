@@ -805,6 +805,22 @@ testFailingSedKeepsTheFile(){
     rm -rf $TEMP/failing-sed $TEMP/work/1.txt
 }
 
+# When find can not list every target file, the run tells it with its
+# exit code (it returned the code of a run without any problem), and it
+# still processes the files which were listed.
+testFailingFindIsReported(){
+    cd $TEMP
+    TMP=$($RUN work not-existing-target 2>&1|\
+        grep -c 'not every file was checked')
+    assertSame 'The failure of find was not told.' 1 "$TMP"
+    $RUN -rn work not-existing-target
+    assertSame 'The failure of find is not in the exit code.' 108 $?
+    cd -
+    cp -a test/expecteds/0.txt $TEMP/expected/
+    diff -ruwb $TEMP/expected/ $TEMP/work/
+    assertTrue 'The listed files were not fixed.' $?
+}
+
 testPatternsWithPunctuationNarrowed(){
     printf 'greater t''hen carnagie-mellon\n' >$TEMP/work/1.txt
     printf 'greater than carnegie-mellon\n' >$TEMP/expected/1.txt
@@ -1224,6 +1240,7 @@ suite(){
     suite_addTest testOneSidedWordBoundaries
     suite_addTest testOneSidedWordBoundariesNarrowed
     suite_addTest testFailingSedKeepsTheFile
+    suite_addTest testFailingFindIsReported
     suite_addTest testWordsAtTheEndsOfTheFilesNarrowed
     suite_addTest testPatternsWithPunctuationNarrowed
     suite_addTest testWordsOfTheResolvedContradictions

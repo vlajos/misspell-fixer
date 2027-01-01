@@ -105,6 +105,7 @@ The script returns exit code `0` when no typos or errors are found or fixed.
 * `10` Help information successfully displayed
 * `11` Whitelist file successfully saved
 * `100+` Errors (invalid, missing, or conflicting options; no temporary directory; the named grep is not available)
+* `108` Not every target file could be listed (a missing or an unreadable target for example). The files which were listed are still processed
 
 ### Usage Examples
 

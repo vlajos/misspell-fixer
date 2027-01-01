@@ -23,6 +23,7 @@ function initialise_variables {
     export opt_backup=1
     export opt_dots=0
     export bash_arg=''
+    file_listing_failed=0
 
     export opt_gitignore=0
     export opt_whitelist_save=0

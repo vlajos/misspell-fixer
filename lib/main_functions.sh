@@ -184,6 +184,13 @@ function execute_prefiltering {
         "$previously_matched_files"|\
         grep -Fvx -f "$tmpfile.git.ignore"|\
         tr '\n' '\0' >"$file_list"
+    if [[ ${PIPESTATUS[0]} != 0 ]]; then
+        # (A missing or an unreadable target for example. The files which
+        # were listed are still processed.)
+        warning "!! The listing of the target files failed (see the"\
+            "message above), so not every file was checked."
+        file_listing_failed=1
+    fi
     $prefilter_progress_function <"$file_list"
 
     local patterns=$tmpfile.prepared.grep.patterns

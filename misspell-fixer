@@ -58,6 +58,10 @@ then
     prepare_rules_for_prefiltering
     iterate_through_targets list_files_from_find 0 '' /dev/null
     retval=$?
+    if [[ $file_listing_failed = 1 ]]
+    then
+        retval=108
+    fi
     if [[ $opt_debug = 1 ]]
     then
         set +x
