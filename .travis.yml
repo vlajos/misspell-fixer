@@ -1,6 +1,7 @@
 ---
+# Only the machines which are free for the open source projects:
+# the other ones need credits.
 arch:
-    - amd64
     - ppc64le
 language: shell
 os:
