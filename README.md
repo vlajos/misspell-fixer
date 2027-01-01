@@ -100,12 +100,8 @@ Manual editing of the whitelist file can work around this limitation.
 
 ### Exit Codes
 
-The script returns exit code `0` when no typos or errors are found or fixed.
-
-* `0` No typos detected
-* `1-5` Typos found and processed. The return value indicates the number of processing iterations executed
-* `10` Help information successfully displayed
-* `11` Whitelist file successfully saved
+* `0` Success: no typos were found, or a real run (`-r`) fixed every typo it found. Also after displaying the help and after saving the whitelist file
+* `1` Typos were found by a run without `-r`, or some typos remained after a real run
 * `100+` Errors (invalid, missing, or conflicting options; no temporary directory; the named grep is not available)
 * `108` Not every target file could be listed (a missing or an unreadable target for example). The files which were listed are still processed
 

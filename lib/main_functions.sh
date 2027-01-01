@@ -352,6 +352,10 @@ function iterate_through_prefiltered_files {
     fi
 }
 
+# Returns 0 when nothing was found, or when a real run fixed everything
+# it found (so a later iteration found nothing). Returns 1 when typos
+# were found by a dry run, or when some of them remained after a real
+# run.
 function iterate_through_targets {
     local file_lister_function=$1
     local iteration=$2
@@ -381,7 +385,6 @@ function iterate_through_targets {
             escape_matches_for_whitelist\
                 <"$iteration_tmp_file.matches.all"\
                 >> "$opt_whitelist_filename"
-            retval=11
         else
             iterate_through_prefiltered_files\
                 "$iteration"\
@@ -412,7 +415,7 @@ function iterate_through_targets {
                 $((iteration + 1))\
                 "$iteration_tmp_file.matched_files"\
                 "$iteration_tmp_file.matches.all"
-            retval=$(($? + 1 ))
+            retval=$?
         fi
     fi
     if [[ -f $iteration_tmp_file.matched_files ]]; then

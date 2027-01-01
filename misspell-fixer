@@ -70,6 +70,12 @@ fi
 
 cleanup_temporary_files
 
+if [[ $retval == 10 ]]
+then
+    # the help was shown: that is not an error
+    retval=0
+fi
+
 if [[ "$SHUNIT_VERSION" = "" ]]
 then
     exit $retval

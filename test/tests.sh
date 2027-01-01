@@ -19,10 +19,16 @@ setUp(){
     set -f
 }
 
+# The exit code: a real run fixes everything (0), the other runs only
+# find the typos (1). (-w has the name of a file after it.)
 runAndCompare(){
+    local expected_code=1
+    if [[ ${1%%w*} = -*r* ]]; then
+        expected_code=0
+    fi
     cd "$TEMP"
-    $RUN "$1" work
-    assertFalse $?
+    $RUN ${1:+"$1"} work
+    assertSame 'The exit code differs.' $expected_code $?
     cd -
     while [ "$2" != "" ]; do
         cp -a "test/expecteds/$2.txt" $TEMP/expected/
@@ -30,6 +36,20 @@ runAndCompare(){
     done
     diff -ruwb $TEMP/expected/ $TEMP/work/
     assertTrue 'Expected output differs.' $?
+}
+
+# Runs the tool, and tells its exit code and the number of the iterations
+# which processed files, as "code iterations". A real run which fixes
+# everything in one iteration gives "0 1".
+RUN_RESULT=''
+runAndCountIterations(){
+    local code
+    $RUN "$@" 2>$TEMP/iterations.err
+    code=$?
+    cat $TEMP/iterations.err >&2
+    RUN_RESULT="$code $(grep -c '^misspell-fixer: Iteration [0-9]*: processing\.$'\
+        $TEMP/iterations.err)"
+    rm $TEMP/iterations.err
 }
 
 # Runs the tool, and prints what the fixing of the files printed too:
@@ -89,8 +109,8 @@ testErrors(){
         grep -q\
         "misspell-fixer: Not enough arguments."
     assertTrue 'No argument handling problem.' $?
-    $RUN -h
-    assertSame 10 $?
+    $RUN -h >/dev/null
+    assertSame 'Showing the help is not a success.' 0 $?
     $RUN -p /dev/null
     assertSame 100 $?
     $RUN -P
@@ -167,7 +187,7 @@ testReadOnlyWorkingDirectory(){
     cp -a test/expecteds/0.txt $TEMP/expected/
     cd $TEMP/readonly
     $RUN -rn ../work
-    assertFalse $?
+    assertSame 0 $?
     cd -
     diff -ruwb $TEMP/expected/ $TEMP/work/
     assertTrue 'Expected output differs.' $?
@@ -322,8 +342,9 @@ testOddFileNames(){
     for options in -rn -frn -r; do
         createOddFiles
         cd $TEMP
-        $RUN $options 'odd dir'
-        assertSame "Not fixed in one iteration with $options." 1 $?
+        runAndCountIterations $options 'odd dir'
+        assertSame "Not fixed in one iteration with $options." '0 1'\
+            "$RUN_RESULT"
         cd -
         assertOddFilesFixed ${#ODD_FILE_NAMES[@]}
     done
@@ -348,7 +369,7 @@ testWhitelistWithOddFileNames(){
     createOddFiles
     cd $TEMP
     $RUN -W 'odd dir'
-    assertSame 11 $?
+    assertSame 'Saving the whitelist is not a success.' 0 $?
     $RUN -rn 'odd dir'
     assertSame 'Whitelisted matches were found.' 0 $?
     assertOddFilesFixed 0
@@ -380,7 +401,7 @@ testParallel(){
 testBackup(){
     cd $TEMP
     $RUN -r work
-    assertFalse $?
+    assertSame 0 $?
     cd -
     diff -ruwb test/expecteds/0.txt $TEMP/work/0.txt
     assertTrue 'Expected output differs.' $?
@@ -396,7 +417,7 @@ testSCMdirsuntouched(){
     cp test/stubs/0.txt $TEMP/work/.git/0.txt
     cd $TEMP
     $RUN -rn work
-    assertFalse $?
+    assertSame 0 $?
     cd -
     diff -ruwb test/expecteds/0.txt $TEMP/work/0.txt
     assertTrue 'Expected output differs.' $?
@@ -410,7 +431,7 @@ testSCMdirstouched(){
     cp test/stubs/0.txt $TEMP/work/.git/0.txt
     cd $TEMP
     $RUN -rni work
-    assertFalse $?
+    assertSame 0 $?
     cd -
     diff -ruwb test/expecteds/0.txt $TEMP/work/0.txt
     assertTrue 'Expected output differs.' $?
@@ -427,7 +448,7 @@ testGitIgnoreNotRespected(){
     cp test/stubs/0.txt $TEMP/work/0.txt
     cd $TEMP/work
     $RUN -rn .
-    assertFalse $?
+    assertSame 0 $?
     cd -
     diff -ruwb test/expecteds/0.txt $TEMP/work/0.txt
     assertTrue 'Gitignore respected.' $?
@@ -443,7 +464,7 @@ testGitIgnoreRespected(){
     cp test/stubs/0.txt $TEMP/work/1.txt
     cd $TEMP/work
     $RUN -rnG .
-    assertFalse $?
+    assertSame 0 $?
     cd -
     diff -ruwb test/stubs/0.txt $TEMP/work/0.txt
     assertTrue 'Gitignore not respected.' $?
@@ -466,7 +487,7 @@ gitIgnoreRespectedWithTargets(){
     cp test/stubs/0.txt $TEMP/work/2.txt
     cd "$start"
     $RUN -rnG "$@"
-    assertFalse $?
+    assertSame 0 $?
     cd -
     diff -ruwb test/stubs/0.txt $TEMP/work/0.txt
     assertTrue 'Gitignore not respected (first file).' $?
@@ -501,7 +522,7 @@ testNamefilter(){
     cp test/stubs/0.txt $TEMP/work/0.zzz
     cd $TEMP
     $RUN -rni -N '*.aaa' -N '*.yyy' work
-    assertFalse $?
+    assertSame 0 $?
     cd -
     diff -ruwb test/stubs/0.txt $TEMP/work/0.txt
     assertTrue 'Expected output differs.' $?
@@ -523,7 +544,9 @@ testNamefilterWithSpace(){
     cp test/stubs/0.txt "$TEMP/work/code.zzz"
     cd $TEMP
     $RUN -rn -N 'my n*.aaa' -N '*.yyy' work 2>$TEMP/namefilter.err
-    assertSame 'The typos were not fixed in one iteration.' 1 $?
+    assertSame 'The typos were not fixed.' 0 $?
+    assertSame 'The typos were not fixed in one iteration.' 1\
+        "$(grep -c ': processing\.$' $TEMP/namefilter.err)"
     cd -
     assertSame 'find had an error.' '' "$(grep 'find:' $TEMP/namefilter.err)"
     diff -ruwb test/expecteds/0.txt "$TEMP/work/my notes.aaa"
@@ -789,7 +812,10 @@ testFailingSedKeepsTheFile(){
         cp $TEMP/failing-sed/original.txt $TEMP/work/1.txt
         cd $TEMP
         PATH=$TEMP/failing-sed:$PATH $RUN $options work/1.txt >/dev/null 2>&1
+        TMP=$?
         cd -
+        assertSame "The remained typo is not in the exit code with $options."\
+            1 $TMP
         diff -u $TEMP/failing-sed/original.txt $TEMP/work/1.txt
         assertTrue "The file was changed by a failing sed with $options." $?
         assertSame "Files were left behind with $options." ''\
@@ -873,8 +899,8 @@ moreTyposInOneLine(){
             'accid''ently' 'allw''ays' 'allw''ays' 'dif''er')"\
         "$TMP"
     cd $TEMP
-    $RUN -rnu work/1.txt
-    assertSame 'The typos were not fixed in one iteration.' 1 $?
+    runAndCountIterations -rnu work/1.txt
+    assertSame 'The typos were not fixed in one iteration.' '0 1' "$RUN_RESULT"
     cd -
     diff -u $TEMP/expected/1.txt $TEMP/work/1.txt
     assertTrue 'Expected output differs.' $?
@@ -898,8 +924,8 @@ testWordsOfTheResolvedContradictions(){
     printf 'precede precedes preceding preceded\n' >$TEMP/expected/1.txt
     printf 'expression expressions\n' >>$TEMP/expected/1.txt
     cd $TEMP
-    $RUN -rn work/1.txt
-    assertSame 'The words were not fixed in one iteration.' 1 $?
+    runAndCountIterations -rn work/1.txt
+    assertSame 'The words were not fixed in one iteration.' '0 1' "$RUN_RESULT"
     cd -
     diff -u $TEMP/expected/1.txt $TEMP/work/1.txt
     assertTrue 'Expected output differs.' $?
@@ -919,8 +945,8 @@ testRealWordsAreNotChanged(){
     } >$TEMP/work/1.txt
     cp $TEMP/work/1.txt $TEMP/expected/1.txt
     cd $TEMP
-    $RUN -rnRVDu work/1.txt
-    assertSame 'Something was found in the real words.' 0 $?
+    runAndCountIterations -rnRVDu work/1.txt
+    assertSame 'Something was found in the real words.' '0 0' "$RUN_RESULT"
     cd -
     diff -u $TEMP/expected/1.txt $TEMP/work/1.txt
     assertTrue 'Real words were changed.' $?
@@ -951,8 +977,8 @@ testTyposOfTheNarrowedRulesAreFixed(){
         echo 'accouterments customizing factorization'
     } >$TEMP/expected/1.txt
     cd $TEMP
-    $RUN -rnRVug work/1.txt
-    assertSame 'The typos were not fixed in one iteration.' 1 $?
+    runAndCountIterations -rnRVug work/1.txt
+    assertSame 'The typos were not fixed in one iteration.' '0 1' "$RUN_RESULT"
     cd -
     diff -u $TEMP/expected/1.txt $TEMP/work/1.txt
     assertTrue 'Expected output differs.' $?
@@ -987,11 +1013,11 @@ testWordBoundariesWithBsdSed(){
             echo 'successful'
         } >$TEMP/expected/1.txt
         cd $TEMP
-        PATH=$OLDPWD/test/bsd-sed:$PATH $RUN $options -u work/1.txt 2>/dev/null
-        TMP=$?
+        PATH=$OLDPWD/test/bsd-sed:$PATH\
+            runAndCountIterations $options -u work/1.txt 2>/dev/null
         cd -
         assertSame "The typos were not fixed in one iteration by $options."\
-            1 $TMP
+            '0 1' "$RUN_RESULT"
         diff -u $TEMP/expected/1.txt $TEMP/work/1.txt
         assertTrue "Expected output differs with $options." $?
     done
@@ -1017,8 +1043,8 @@ testLineNumbersOfABigFile(){
     assertSame 'The line numbers of the typos differ.'\
         "$(printf 'work/1.txt:4:%s work/1.txt:5:%s ' 'atl''east' 'atl''east')"\
         "$TMP"
-    $RUN -rn work/1.txt
-    assertSame 'The typos were not fixed in one iteration.' 1 $?
+    runAndCountIterations -rn work/1.txt
+    assertSame 'The typos were not fixed in one iteration.' '0 1' "$RUN_RESULT"
     cd -
     assertSame 'A typo stayed in the file.' 0\
         "$(grep -c 'atl''east' $TEMP/work/1.txt)"
