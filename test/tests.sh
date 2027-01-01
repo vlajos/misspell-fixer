@@ -761,6 +761,50 @@ testWordsAtTheEndsOfTheFilesNarrowed(){
     rm $TEMP/expected/1.txt $TEMP/expected/2.txt
 }
 
+# When sed fails on a file, the file stays as it was. (The runs which
+# write the fixed text into a work file first, as the ones with -v, -s
+# or with backups, put the cut output of the failed sed in its place.)
+# The sed of this test fails only when it gets its script as the fixing
+# of a file gives it.
+testFailingSedKeepsTheFile(){
+    local options
+    mkdir $TEMP/failing-sed
+    {
+        echo '#!/bin/bash'
+        echo 'for argument; do'
+        echo '    case $argument in'
+        echo '        /dev/fd/*|/proc/*/fd/*)'
+        echo '            echo "sed: failing for the test" >&2'
+        echo '            exit 1'
+        echo '        ;;'
+        echo '    esac'
+        echo 'done'
+        echo 'exec "$REAL_SED" "$@"'
+    } >$TEMP/failing-sed/sed
+    chmod +x $TEMP/failing-sed/sed
+    export REAL_SED
+    REAL_SED=$(command -v sed)
+    printf 'all''ways\n' >$TEMP/failing-sed/original.txt
+    for options in -rn -rnv -r -rs -frnv -fr; do
+        cp $TEMP/failing-sed/original.txt $TEMP/work/1.txt
+        cd $TEMP
+        PATH=$TEMP/failing-sed:$PATH $RUN $options work/1.txt >/dev/null 2>&1
+        cd -
+        diff -u $TEMP/failing-sed/original.txt $TEMP/work/1.txt
+        assertTrue "The file was changed by a failing sed with $options." $?
+        assertSame "Files were left behind with $options." ''\
+            "$(find $TEMP/work -name '1.txt?*')"
+    done
+    # and a dry run shows no diff of it
+    cd $TEMP
+    TMP=$(PATH=$TEMP/failing-sed:$PATH runAndPrintOutput -s work/1.txt\
+        2>/dev/null|grep -c '^[-+]')
+    cd -
+    assertSame 'A dry run showed the diff of a failing sed.' 0 "$TMP"
+    unset REAL_SED
+    rm -rf $TEMP/failing-sed $TEMP/work/1.txt
+}
+
 testPatternsWithPunctuationNarrowed(){
     printf 'greater t''hen carnagie-mellon\n' >$TEMP/work/1.txt
     printf 'greater than carnegie-mellon\n' >$TEMP/expected/1.txt
@@ -1179,6 +1223,7 @@ suite(){
     done
     suite_addTest testOneSidedWordBoundaries
     suite_addTest testOneSidedWordBoundariesNarrowed
+    suite_addTest testFailingSedKeepsTheFile
     suite_addTest testWordsAtTheEndsOfTheFilesNarrowed
     suite_addTest testPatternsWithPunctuationNarrowed
     suite_addTest testWordsOfTheResolvedContradictions

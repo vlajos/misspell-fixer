@@ -518,12 +518,19 @@ function decorate_one_iteration {
             workfile_was_read_only=1
         fi
     fi
-    apply_rules_on_one_file\
+    if ! apply_rules_on_one_file\
         "$all_matches"\
         "$sed_rules_matched"\
         "$filename"\
         0\
         >"$workfile"
+    then
+        # The work file may be empty or cut now, it must not get to
+        # the place of the file.
+        warning "!! sed failed on $filename, so it is left as it was."
+        rm -f "$workfile"
+        return 1
+    fi
     if [[ $workfile_was_read_only = 1 ]]; then
         chmod u-w "$workfile"
     fi
