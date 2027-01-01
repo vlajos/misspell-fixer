@@ -2,7 +2,10 @@
 
 # Reports the rules of the dictionaries which contradict each other:
 #  - a typo with more than one correction,
-#  - a correction which is listed as a typo itself.
+#  - a correction which is listed as a typo itself,
+#  - a word boundary (\b) next to a character which is not part of a
+#    word, where it can not match. (Only the end of a whole word rule
+#    is handled: there it means that no character of a word follows.)
 # Two kinds of the second one are fine, so they are not reported:
 #  - the typo is a British spelling in gb-to-us. (That is a word, the
 #    dictionary only converts it.)
@@ -34,6 +37,10 @@ report=$(
         NF != 2 {
             printf "unreadable line: %s:%d: %s\n", file, FNR, $0
             next
+        }
+        $1 ~ /^\\b[^A-Za-z0-9_]/ ||\
+            ($1 ~ /[^A-Za-z0-9_]\\b$/ && $1 !~ /^\\b/) {
+            printf "word boundary which can not match: %s: %s\n", file, $0
         }
         {
             whole_word = ($1 ~ /^\\b.*\\b$/)

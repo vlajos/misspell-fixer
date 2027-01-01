@@ -21,6 +21,13 @@ while(<>){
             $suffix = '\b';
             $from = substr($from, 0, -2);
         }
+        # After a character which is not part of a word \b is a boundary
+        # only when a word follows: "\bdidnt'\b" would need a letter
+        # after it. The end of such a typo is meant the way grep -w finds
+        # it: no character of a word follows. That is \B there.
+        if($prefix eq '\b' && $suffix eq '\b' && $from =~ /[^A-Za-z0-9_]$/){
+            $suffix = '\B';
+        }
         print_sed_regexp($prefix, lc($from), $suffix, lc($to));
         print_sed_regexp($prefix, uc($from), $suffix, uc($to));
         print_sed_regexp($prefix, ucfirst($from), $suffix, ucfirst($to));

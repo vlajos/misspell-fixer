@@ -1,13 +1,14 @@
 #!/bin/bash
 # A stand-in for the sed of BSD and macOS, made of a GNU sed: it has no
-# -b, its -i needs an argument, and in its expressions \b and \+ have no
-# special meaning, while [[:<:]] and [[:>:]] are the word boundaries.
+# -b, its -i needs an argument, and in its expressions \b, \B and \+ have
+# no special meaning, while [[:<:]] and [[:>:]] are the word boundaries.
 real_sed=${REAL_SED:-/usr/bin/sed}
 as_bsd() {
     # (an escaped backslash is put aside while the others are looked at)
     "$real_sed" \
         -e 's/\\\\/\x01/g' \
         -e 's/\\b/b/g' \
+        -e 's/\\B/B/g' \
         -e 's/\\+/+/g' \
         -e 's/\x01/\\\\/g' \
         -e 's/\[\[:<:\]\]/\\</g' \

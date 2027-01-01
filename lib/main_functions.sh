@@ -16,17 +16,19 @@ function prepare_rules_for_prefiltering {
         -v '\\b'\
         "$tmpfile.prepared.keys"\
         >"$tmpfile.prepared.grep.patterns"
-    # 2. whole word rules: \b on both ends.
+    # 2. whole word rules: \b on both ends. (A typo which ends with a
+    # character which is not part of a word has \B as its end: no
+    # character of a word follows it. grep -w looks for the same.)
     "$GREP"\
-        '^\\b.*\\b$'\
+        '^\\b.*\\[bB]$'\
         "$tmpfile.prepared.keys"|\
-        sed -e 's/\\b//g'\
+        sed -e 's/\\[bB]//g'\
         >"$tmpfile.prepared.grep.patterns.word_limited"
     # 3. one sided rules: \b on one end only. (The \b is kept.)
     "$GREP"\
         '\\b'\
         "$tmpfile.prepared.keys"|\
-        "$GREP" -v '^\\b.*\\b$'\
+        "$GREP" -v '^\\b.*\\[bB]$'\
         >"$tmpfile.prepared.grep.patterns.one_sided"
 
     decide_narrowing
@@ -393,11 +395,23 @@ function process_matches_with_their_lines {
 }
 
 # The rules as the sed of this machine reads them. (See the check of the
-# word boundaries.) A key has \b only as its start or as its end.
+# word boundaries.) A key has \b only as its start or as its end, and it
+# can have \B as its end: no character of a word follows it. That sed
+# has nothing for \B, so such a rule becomes two rules there: one for
+# another character after the typo (that is kept), and one for the end
+# of the line.
 function rules_for_this_sed {
     if [[ $sed_word_boundaries = bsd ]]; then
         awk '{
             sub(/^s\/\\b/, "s/[[:<:]]")
+            if (match($0, /\\B\//)) {
+                typo = substr($0, 1, RSTART - 1)
+                fix = substr($0, RSTART + RLENGTH)
+                sub(/\/g$/, "", fix)
+                print typo "\\([^[:alnum:]_]\\)/" fix "\\1/g"
+                print typo "$/" fix "/"
+                next
+            }
             sub(/\\b\//, "[[:>:]]/")
             print
         }'

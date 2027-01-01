@@ -1214,6 +1214,61 @@ testWordBoundariesWithBsdSed(){
     rm $TEMP/work/1.txt $TEMP/expected/1.txt
 }
 
+# A typo which ends with a character which is not part of a word (an
+# apostrophe at the wrong place for example): its rule asked for a word
+# boundary after it, and there is one only when a letter follows. So the
+# typo was found, but it was never fixed, and the real run ended with 1.
+# Now the rule asks for what the search does: no character of a word
+# after the typo. The sed of BSD and macOS has nothing for that, it gets
+# two rules. (See the stand-in of that sed above.)
+testTyposEndingWithPunctuation(){
+    local narrow
+    local sed_kind
+    local path
+    export REAL_SED
+    REAL_SED=$(command -v sed)
+    for narrow in 0 1; do
+        for sed_kind in own bsd; do
+            path=$PATH
+            if [[ $sed_kind = bsd ]]; then
+                if [[ $(echo 'a b'|sed -e 's/\bb\b/x/' 2>/dev/null) != 'a x' ]]
+                then
+                    continue
+                fi
+                path=$PWD/test/bsd-sed:$PATH
+            fi
+            {
+                printf "it did""nt' work\n"
+                printf "it does""nt'\n"
+                printf "(do""nt') do""nt'\n"
+                printf "the air""crafts' wings\n"
+                printf 'night''fa;; came\n'
+                printf "does""nt't do""nt't\n"
+            } >$TEMP/work/1.txt
+            {
+                echo "it didn't work"
+                echo "it doesn't"
+                echo "(don't) don't"
+                echo "the aircraft's wings"
+                echo 'nightfall came'
+                echo "doesn't don't"
+            } >$TEMP/expected/1.txt
+            cd $TEMP
+            PATH=$path MISSPELL_FIXER_NARROW=$narrow\
+                runAndCountIterations -rnVD work/1.txt 2>/dev/null
+            cd -
+            assertSame\
+                "Not fixed in one iteration (narrow: $narrow, sed: $sed_kind)."\
+                '0 1' "$RUN_RESULT"
+            diff -u $TEMP/expected/1.txt $TEMP/work/1.txt
+            assertTrue\
+                "Expected output differs (narrow: $narrow, sed: $sed_kind)." $?
+        done
+    done
+    unset REAL_SED
+    rm $TEMP/work/1.txt $TEMP/expected/1.txt
+}
+
 # A file which an older ugrep (3.7) reads in more than one piece: it
 # reported the typo of the last line one line later, so that typo stayed
 # there. The two typos are 4KB from each other around the end of the
@@ -1393,6 +1448,23 @@ testDictionaryCheckReportsContradictions(){
     assertFalse 'A whole word correction which is a typo was accepted.' $?
     assertSame 'correction is a listed typo: second.dict: hhh|ccc' "$TMP"
 
+    # a word boundary next to a character which is not part of a word:
+    # only the end of a whole word rule is handled
+    printf "eee|fff\n\\\\biii'\\\\b|jjj\n" >$TEMP/check/second.dict
+    util/check-dicts.sh $TEMP/check
+    assertTrue 'A whole word rule ending with punctuation was rejected.' $?
+    printf "eee|fff\niii'\\\\b|jjj\n" >$TEMP/check/second.dict
+    TMP=$(util/check-dicts.sh $TEMP/check)
+    assertFalse 'A boundary after punctuation was accepted.' $?
+    assertSame "word boundary which can not match: second.dict: iii'\\b|jjj"\
+        "$TMP"
+    printf "eee|fff\n\\\\b'iii\\\\b|jjj\n" >$TEMP/check/second.dict
+    TMP=$(util/check-dicts.sh $TEMP/check)
+    assertFalse 'A boundary before punctuation was accepted.' $?
+    assertSame\
+        "word boundary which can not match: second.dict: \\b'iii\\b|jjj"\
+        "$TMP"
+
     # a British spelling is a word, not a typo
     printf 'eee|fff\n' >$TEMP/check/second.dict
     printf 'fff|ggg\n' >$TEMP/check/gb-to-us.dict
@@ -1499,6 +1571,7 @@ suite(){
     suite_addTest testRealWordsAreNotChanged
     suite_addTest testTyposOfTheNarrowedRulesAreFixed
     suite_addTest testWordBoundariesWithBsdSed
+    suite_addTest testTyposEndingWithPunctuation
     suite_addTest testLineNumbersOfABigFile
     suite_addTest testGrepCanBeNamed
     suite_addTest testGrepVersionCheck

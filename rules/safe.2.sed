@@ -881,9 +881,9 @@ s/\bAirbourne\b/Airborne/g
 s/\baircaft\b/aircraft/g
 s/\bAIRCAFT\b/AIRCRAFT/g
 s/\bAircaft\b/Aircraft/g
-s/\baircrafts'\b/aircraft's/g
-s/\bAIRCRAFTS'\b/AIRCRAFT'S/g
-s/\bAircrafts'\b/Aircraft's/g
+s/\baircrafts'\B/aircraft's/g
+s/\bAIRCRAFTS'\B/AIRCRAFT'S/g
+s/\bAircrafts'\B/Aircraft's/g
 s/\baircrafts\b/aircraft/g
 s/\bAIRCRAFTS\b/AIRCRAFT/g
 s/\bAircrafts\b/Aircraft/g
@@ -6764,9 +6764,9 @@ s/\bNewletters\b/Newsletters/g
 s/\bnickle\b/nickel/g
 s/\bNICKLE\b/NICKEL/g
 s/\bNickle\b/Nickel/g
-s/\bnightfa;;\b/nightfall/g
-s/\bNIGHTFA;;\b/NIGHTFALL/g
-s/\bNightfa;;\b/Nightfall/g
+s/\bnightfa;;\B/nightfall/g
+s/\bNIGHTFA;;\B/NIGHTFALL/g
+s/\bNightfa;;\B/Nightfall/g
 s/\bnightime\b/nighttime/g
 s/\bNIGHTIME\b/NIGHTTIME/g
 s/\bNightime\b/Nighttime/g
