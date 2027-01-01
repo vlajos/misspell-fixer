@@ -28,7 +28,7 @@ jobs:
       MISSPELL_FIXER_GREP: ${{ matrix.grep }}
     steps:
       - name: Check out the repo
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Install the dependencies of the tests (Linux)
         if: runner.os == 'Linux'
