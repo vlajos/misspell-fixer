@@ -821,6 +821,35 @@ testFailingFindIsReported(){
     assertTrue 'The listed files were not fixed.' $?
 }
 
+# A name with a newline in it was read as two names: the file was not
+# found, and the file named as the second part was processed in its
+# place, even when it was not among the targets.
+testNewlineInFileNames(){
+    local newline=$'\n'
+    mkdir -p "$TEMP/newline/target/a${newline}directory"
+    if ! printf 'all''ways\n' 2>/dev/null\
+        >"$TEMP/newline/target/one${newline}two.txt"
+    then
+        echo 'No newline in the file names here so we do not test it.'
+        rm -rf $TEMP/newline
+        return
+    fi
+    printf 'all''ways\n' >"$TEMP/newline/target/a${newline}directory/two.txt"
+    printf 'all''ways\n' >$TEMP/newline/target/plain.txt
+    printf 'all''ways\n' >$TEMP/newline/two.txt
+    cd $TEMP/newline
+    TMP=$($RUN -rn target 2>&1|grep -c 'Skipping it because of the newline')
+    cd -
+    assertSame 'The skipped names were not told.' 2 "$TMP"
+    assertSame 'The file with a usual name was not fixed.'\
+        always "$(cat $TEMP/newline/target/plain.txt)"
+    assertSame 'A file which is not a target was changed.'\
+        'all''ways' "$(cat $TEMP/newline/two.txt)"
+    assertSame 'The file with a newline in its name was changed.'\
+        'all''ways' "$(cat "$TEMP/newline/target/one${newline}two.txt")"
+    rm -rf $TEMP/newline
+}
+
 testPatternsWithPunctuationNarrowed(){
     printf 'greater t''hen carnagie-mellon\n' >$TEMP/work/1.txt
     printf 'greater than carnegie-mellon\n' >$TEMP/expected/1.txt
@@ -1241,6 +1270,7 @@ suite(){
     suite_addTest testOneSidedWordBoundariesNarrowed
     suite_addTest testFailingSedKeepsTheFile
     suite_addTest testFailingFindIsReported
+    suite_addTest testNewlineInFileNames
     suite_addTest testWordsAtTheEndsOfTheFilesNarrowed
     suite_addTest testPatternsWithPunctuationNarrowed
     suite_addTest testWordsOfTheResolvedContradictions

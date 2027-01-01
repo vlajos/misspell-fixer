@@ -69,6 +69,8 @@ The grep itself is chosen in this order: `ugrep`, `ggrep`, `grep`. The `MISSPELL
 * `-b` Process binary and generated files (do not ignore `*.gif`, `*.jpg`, `*.jpeg`, `*.png`, `*.zip`, `*.svg`, `*.tiff`, `*.gz`, `*.bz2`, `*.xz`, `*.rar`, `*.po`, `*.pdf`, `*.woff`, `yarn.lock`, `package-lock.json`, `composer.lock`, `*.mo`, `*.mov`, `*.mp4`, `*.jar`, `*.class`, `*.pyc`, `*.o`, `*.a`, `*.so`, `*.so.*`, `*.dylib`, `*.dll`, `*.exe`).
 * `-m` Disable file size filtering. Default behavior ignores files larger than 1MB (typically CSV files, minified JavaScript, etc.).
 
+Files and directories with a newline character in their name are always skipped, with a warning naming them.
+
 #### Whitelisting and Ignore Functionality:
 
 Misspell Fixer automatically excludes issues matching patterns listed in `.misspell-fixer.ignore` or `.github/.misspell-fixer.ignore`.

@@ -89,10 +89,20 @@ function decide_narrowing {
     export narrow
 }
 
+# The names of the files are handled line by line, so a name with a
+# newline in it would be read as two names: the file would not be found,
+# and another file could be processed in its place. Such files (and the
+# directories named like this) are skipped with a warning.
 function list_files_from_find {
+    local newline=$'\n'
+    local warning='misspell-fixer: !! Skipping it because of the newline'
+    warning+=' in its name:'
     find\
         "${directories[@]}"\
         "${cmd_part_ignore[@]}"\
+        -path "*$newline*" -prune\
+        \( -exec bash -c 'echo "$1 $(printf %q "$2")" >&2'\
+            _ "$warning" '{}' \; -o -true \) -o\
         -type f\
         -and \( "${opt_name_filter[@]}" \)\
         $cmd_size\
