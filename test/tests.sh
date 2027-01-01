@@ -32,6 +32,21 @@ runAndCompare(){
     assertTrue 'Expected output differs.' $?
 }
 
+# Runs the tool, and prints what the fixing of the files printed too:
+# under the coverage wrapper that is written into $TEST_OUTPUT.
+runAndPrintOutput(){
+    local saved_test_output=$TEST_OUTPUT
+    local return_code
+    TEST_OUTPUT=$TEMP/output.printed
+    : >"$TEST_OUTPUT"
+    $RUN "$@"
+    return_code=$?
+    cat "$TEST_OUTPUT"
+    rm "$TEST_OUTPUT"
+    TEST_OUTPUT=$saved_test_output
+    return $return_code
+}
+
 runAndCompareOutput(){
     export TEST_OUTPUT=$TEMP/output.$2
 
@@ -166,9 +181,11 @@ testReadOnlyWorkingDirectory(){
 testDryRunOnReadOnlyTargets(){
     local normalise='s/[0-9][0-9]*/X/g'
     cd $TEMP
-    $RUN -s work 2>$TEMP/writable.err|sed -e "$normalise" >$TEMP/writable.out
+    runAndPrintOutput -s work 2>$TEMP/writable.err|\
+        sed -e "$normalise" >$TEMP/writable.out
     chmod -R a-w work
-    $RUN -s work 2>$TEMP/readonly.err|sed -e "$normalise" >$TEMP/readonly.out
+    runAndPrintOutput -s work 2>$TEMP/readonly.err|\
+        sed -e "$normalise" >$TEMP/readonly.out
     assertSame 'The typos of the read-only files were not found.'\
         1 "${PIPESTATUS[0]}"
     chmod -R u+w work
@@ -317,7 +334,8 @@ testOddFileNames(){
     # a dry run shows the fix of every file
     createOddFiles
     cd $TEMP
-    TMP=$($RUN -s 'odd dir' 2>/dev/null|grep -c '^+accidentally$')
+    TMP=$(runAndPrintOutput -s 'odd dir' 2>/dev/null|\
+        grep -c '^+accidentally$')
     cd -
     assertSame 'The number of the diffs differs.' ${#ODD_FILE_NAMES[@]} "$TMP"
     assertOddFilesFixed 0
@@ -862,7 +880,8 @@ testWordBoundariesWithBsdSed(){
         return
     fi
     local options
-    local old_path=$PATH
+    # (The PATH is set for the run only, and it is exported for that time
+    # even when it was not exported before, as under "env -i".)
     export REAL_SED
     REAL_SED=$(command -v sed)
     for options in -rn -frn -rnv; do
@@ -879,10 +898,8 @@ testWordBoundariesWithBsdSed(){
             echo 'successful'
         } >$TEMP/expected/1.txt
         cd $TEMP
-        PATH=$OLDPWD/test/bsd-sed:$PATH
-        $RUN $options -u work/1.txt 2>/dev/null
+        PATH=$OLDPWD/test/bsd-sed:$PATH $RUN $options -u work/1.txt 2>/dev/null
         TMP=$?
-        PATH=$old_path
         cd -
         assertSame "The typos were not fixed in one iteration by $options."\
             1 $TMP
