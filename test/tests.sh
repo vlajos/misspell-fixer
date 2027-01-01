@@ -19,6 +19,37 @@ setUp(){
     set -f
 }
 
+# Every test cleans up after itself: what a test leaves behind can change
+# the results of the tests after it. Anything in the directory of the
+# tests besides the stubs fails the test which left it there, and it is
+# removed.
+tearDown(){
+    local usual
+    local left_behind
+    local name
+    if [[ ! -d $TEMP ]]; then
+        # shunit2 calls it once more at its end, after oneTimeTearDown
+        return
+    fi
+    # (Under the coverage wrapper the fixing of the files prints into this
+    # file. No test reads it after its own run.)
+    rm -f "$TEST_OUTPUT"
+    usual=$(
+        echo ./work
+        echo ./expected
+        ls test/stubs|sed -e 's|^|./work/|'
+        ls test/stubs|sed -e 's|^|./expected/|'
+    )
+    left_behind=$(cd $TEMP && find . -mindepth 1|grep -Fvx "$usual"|sort)
+    if [[ -n $left_behind ]]; then
+        fail "The test left these behind: $(echo "$left_behind"|tr '\n' ' ')"
+        while IFS= read -r name; do
+            rm -rf "$TEMP/$name"
+        done <<<"$left_behind"
+    fi
+    return 0
+}
+
 # The exit code: a real run fixes everything (0), the other runs only
 # find the typos (1). (-w has the name of a file after it.)
 runAndCompare(){
@@ -742,7 +773,7 @@ testWhitelist(){
     cp test/expecteds/0.txt $TEMP/expected/1.txt
     runAndCompare -rn
     cd $TEMP
-    rm $whitelist
+    rm $whitelist work/1.txt expected/1.txt
     cd -
 }
 
@@ -759,7 +790,7 @@ testWhitelistWithFileNameOverride(){
     cp test/expecteds/0.txt $TEMP/expected/1.txt
     runAndCompare "-rnw$whitelist"
     cd $TEMP
-    rm $whitelist.lines
+    rm $whitelist.lines work/1.txt expected/1.txt
     cd -
 }
 
