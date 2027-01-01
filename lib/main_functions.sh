@@ -59,6 +59,8 @@ function prepare_rules_for_prefiltering {
             esac
         done <"$tmpfile.prepared.grep.patterns.one_sided"\
             >"$tmpfile.prepared.narrow.one_sided.sed"
+        # read after every target file, see the collecting of the vocabulary
+        echo >"$tmpfile.prepared.narrow.newline"
     fi
 }
 
@@ -129,7 +131,14 @@ function narrow_rules_to_vocabulary {
     local narrow_tmp=$2
     local tab=$'\t'
 
-    xargs -0 cat <"$file_list" 2>/dev/null|\
+    # A file may end without a newline, and then its last word would be
+    # read as one word with the first word of the next file. So a file
+    # of one newline is read after every file.
+    tr '\0' '\n' <"$file_list"|\
+        NEWLINE_FILE=$tmpfile.prepared.narrow.newline\
+            awk '{ print; print ENVIRON["NEWLINE_FILE"] }'|\
+        tr '\n' '\0'|\
+        xargs -0 cat 2>/dev/null|\
         LC_ALL=C tr -cs 'A-Za-z0-9_' '\n'|\
         LC_ALL=C sort -u >"$narrow_tmp.vocabulary"
 

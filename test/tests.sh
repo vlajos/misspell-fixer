@@ -730,6 +730,19 @@ testOneSidedWordBoundariesNarrowed(){
     MISSPELL_FIXER_NARROW=1 testOneSidedWordBoundaries
 }
 
+# A file without a newline at its end: its last word is not one word
+# with the first word of the next file. (Whichever of the two is the
+# next one.)
+testWordsAtTheEndsOfTheFilesNarrowed(){
+    printf 'all''ways' >$TEMP/work/1.txt
+    printf 'dif''erent' >$TEMP/work/2.txt
+    printf 'always' >$TEMP/expected/1.txt
+    printf 'different' >$TEMP/expected/2.txt
+    MISSPELL_FIXER_NARROW=1 runAndCompare -rnu 0 u
+    rm $TEMP/work/1.txt $TEMP/work/2.txt
+    rm $TEMP/expected/1.txt $TEMP/expected/2.txt
+}
+
 testPatternsWithPunctuationNarrowed(){
     printf 'greater t''hen carnagie-mellon\n' >$TEMP/work/1.txt
     printf 'greater than carnegie-mellon\n' >$TEMP/expected/1.txt
@@ -1149,6 +1162,7 @@ suite(){
     done
     suite_addTest testOneSidedWordBoundaries
     suite_addTest testOneSidedWordBoundariesNarrowed
+    suite_addTest testWordsAtTheEndsOfTheFilesNarrowed
     suite_addTest testPatternsWithPunctuationNarrowed
     suite_addTest testWordsOfTheResolvedContradictions
     suite_addTest testMoreTyposInOneLine
