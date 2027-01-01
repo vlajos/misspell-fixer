@@ -24,6 +24,7 @@ function initialise_variables {
     export opt_dots=0
     export bash_arg=''
     file_listing_failed=0
+    help_shown=0
 
     export opt_gitignore=0
     export opt_whitelist_save=0
@@ -264,7 +265,9 @@ function process_command_arguments {
                 else
                     zcat /usr/share/doc/misspell-fixer/README.md.gz
                 fi
-                return 10
+                # There is nothing else to do, and it is not an error.
+                help_shown=1
+                return 0
             ;;
             w)
                 warning "-w Use $OPTARG as white list file instead of "\

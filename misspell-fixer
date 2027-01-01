@@ -34,19 +34,14 @@ then
     retval=$?
 fi
 
-if [[ $retval == 0 ]]
+# (After the help there is nothing else to do.)
+if [[ $retval == 0 && $help_shown == 0 ]]
 then
-    handle_parameter_conflicts
+    handle_parameter_conflicts && handle_whitelist_configfile
     retval=$?
 fi
 
-if [[ $retval == 0 ]]
-then
-    handle_whitelist_configfile
-    retval=$?
-fi
-
-if [[ $retval == 0 ]]
+if [[ $retval == 0 && $help_shown == 0 ]]
 then
     if [[ $opt_debug = 1 ]]
     then
@@ -69,12 +64,6 @@ then
 fi
 
 cleanup_temporary_files
-
-if [[ $retval == 10 ]]
-then
-    # the help was shown: that is not an error
-    retval=0
-fi
 
 if [[ "$SHUNIT_VERSION" = "" ]]
 then
