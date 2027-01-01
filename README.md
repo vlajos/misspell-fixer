@@ -30,7 +30,7 @@ Manual code review is always required after running this tool to ensure that cor
 #### Core Execution Options:
 
 * `-r` Execute in real mode: Overwrites original files with corrected versions. Without this option, original files remain unmodified.
-* `-n` Disable backup creation. By default, modified files are backed up with a `.$$.BAK` suffix.
+* `-n` Disable backup creation. By default, the original of a modified file is kept next to it with a `.BAK` suffix (`file.txt.BAK`). A backup which exists already is not overwritten, so it holds the oldest version. The `*.BAK` files are not checked.
 * `-P n` Enable parallel processing using `n` worker processes. Example: `-P 4` processes files using 4 threads. Note: `-s` option is incompatible with parallel processing.
 * `-f` Enable fast mode (equivalent to `-P4`).
 * `-h` Display help information.

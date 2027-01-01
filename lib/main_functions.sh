@@ -568,7 +568,15 @@ function decorate_one_iteration {
         if [[ $opt_real_run = 1 ]]; then
             verbose "misspellings are fixed!"
             if [[ $opt_backup = 1 ]]; then
-                mv -n "$filename" "$workfile.BAK"
+                # The backup is the file as it was before the first fix.
+                # A backup which is there already is kept: it is from an
+                # earlier iteration or from an earlier run, so it is
+                # older than the file is now.
+                if [[ -e $filename.BAK || -L $filename.BAK ]]; then
+                    verbose "the backup is there already, it is kept"
+                else
+                    mv -n "$filename" "$filename.BAK"
+                fi
             fi
             mv "$workfile" "$filename"
         else

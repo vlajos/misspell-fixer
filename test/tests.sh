@@ -405,11 +405,30 @@ testBackup(){
     cd -
     diff -ruwb test/expecteds/0.txt $TEMP/work/0.txt
     assertTrue 'Expected output differs.' $?
-    set +f
-    diff -ruwb test/stubs/0.txt $TEMP/work/0.txt*BAK
+    diff -ruwb test/stubs/0.txt $TEMP/work/0.txt.BAK
     assertTrue 'Backup mismatch.' $?
-    rm $TEMP/work/0.txt*BAK
-    set -f
+    rm $TEMP/work/0.txt.BAK
+}
+
+# The backup has a name which can be told from the name of the file, and
+# a backup which is there already is kept: it is the older version.
+# (The backups had the id of a process in their names, so every run, and
+# every iteration of a run, left one more of them there.)
+testBackupIsNotOverwritten(){
+    printf 'all''ways\n' >$TEMP/work/1.txt
+    cd $TEMP
+    $RUN -r work/1.txt
+    printf 'always acc''idently\n' >work/1.txt
+    $RUN -r work/1.txt
+    assertSame 'The second run did not fix the file.' 0 $?
+    cd -
+    assertSame 'The file was not fixed.'\
+        'always accidentally' "$(cat $TEMP/work/1.txt)"
+    assertSame 'The backup is not the first version of the file.'\
+        'all''ways' "$(cat $TEMP/work/1.txt.BAK)"
+    assertSame 'There are other backups or work files.' "$TEMP/work/1.txt.BAK"\
+        "$(find $TEMP/work -name '1.txt?*')"
+    rm $TEMP/work/1.txt $TEMP/work/1.txt.BAK
 }
 
 testSCMdirsuntouched(){
@@ -1270,6 +1289,7 @@ suite(){
     suite_addTest testMultipleFileNames
     suite_addTest testParallel
     suite_addTest testBackup
+    suite_addTest testBackupIsNotOverwritten
     suite_addTest testSCMdirsuntouched
     suite_addTest testSCMdirstouched
     suite_addTest testNamefilter
