@@ -373,7 +373,7 @@ testWhitelistWithOddFileNames(){
     $RUN -rn 'odd dir'
     assertSame 'Whitelisted matches were found.' 0 $?
     assertOddFilesFixed 0
-    rm .misspell-fixer.ignore
+    rm .misspell-fixer.ignore.lines
     cd -
     rm -rf "$TEMP/odd dir"
 }
@@ -732,7 +732,7 @@ testWhitelistConflictWithRealRun(){
 testWhitelist(){
     cp test/stubs/0.txt $TEMP/work/0.txt
     cp test/stubs/0.txt $TEMP/expected/0.txt
-    local whitelist=".misspell-fixer.ignore"
+    local whitelist=".misspell-fixer.ignore.lines"
     cd $TEMP
     assertFalse 'Whitelist should not exist' "[ -s $whitelist ]"
     $RUN -W work
@@ -751,16 +751,92 @@ testWhitelistWithFileNameOverride(){
     cp test/stubs/0.txt $TEMP/expected/0.txt
     local whitelist=".misspell-fixer.ignore.override"
     cd $TEMP
-    assertFalse 'Whitelist should not exist' "[ -s $whitelist ]"
+    assertFalse 'Whitelist should not exist' "[ -s $whitelist.lines ]"
     $RUN "-Ww$whitelist" work
-    assertTrue 'Whitelist should exist' "[ -s $whitelist ]"
+    assertTrue 'Whitelist should exist' "[ -s $whitelist.lines ]"
     cd -
     cp test/stubs/0.txt $TEMP/work/1.txt
     cp test/expecteds/0.txt $TEMP/expected/1.txt
     runAndCompare "-rnw$whitelist"
     cd $TEMP
-    rm $whitelist
+    rm $whitelist.lines
     cd -
+}
+
+# An ignored line is recognised by its text, so it stays ignored when it
+# gets to another line of the file, or when it is indented in another
+# way. (The saved entries had the line numbers in them, so they were
+# lost when a line was put in above them.)
+testIgnoredLinesAreFoundAnywhere(){
+    local tab=$'\t'
+    mkdir $TEMP/lines
+    cd $TEMP/lines
+    printf 'first\n  the all''ways  here\n' >a.txt
+    $RUN -W .
+    assertSame 'Saving the ignored lines failed.' 0 $?
+    assertSame 'The saved entry differs.'\
+        "./a.txt${tab}all""ways${tab}the all""ways here"\
+        "$(cat .misspell-fixer.ignore.lines)"
+
+    printf 'new\n\nfirst\n\tthe   all''ways here\n' >a.txt
+    cp a.txt $TEMP/lines.expected
+    runAndCountIterations -rn .
+    assertSame 'The ignored line was found at its new place.'\
+        '0 0' "$RUN_RESULT"
+    diff -u $TEMP/lines.expected a.txt
+    assertTrue 'The ignored line was changed.' $?
+    rm $TEMP/lines.expected
+    $RUN -W .
+    assertSame 'An entry was saved again.'\
+        1 "$(wc -l <.misspell-fixer.ignore.lines|tr -d ' ')"
+
+    # a line with another text is not the ignored one
+    printf 'first\nthe all''ways there\n' >a.txt
+    $RUN .
+    assertSame 'A changed line is still ignored.' 1 $?
+    # the file of the patterns is used together with this one
+    printf '^./a.txt:2:\n' >.misspell-fixer.ignore
+    $RUN .
+    assertSame 'The patterns were not used.' 0 $?
+    cd -
+    rm -rf $TEMP/lines
+}
+
+# The ignored typo of a line stays there when another typo of the line
+# is fixed: the fix changes the text of the line, so the next iteration
+# of the run would not recognise it.
+testIgnoredTypoStaysWhenItsLineIsFixed(){
+    mkdir $TEMP/lines
+    cd $TEMP/lines
+    printf 'all''ways dif''erent\n' >a.txt
+    # (the second typo is found only with -u)
+    $RUN -W a.txt
+    runAndCountIterations -rnu a.txt
+    assertSame 'The other typo was not fixed in one iteration.'\
+        '0 1' "$RUN_RESULT"
+    assertSame 'The ignored typo was fixed.'\
+        'all''ways different' "$(cat a.txt)"
+    cd -
+    rm -rf $TEMP/lines
+}
+
+testIgnoredLinesInTheGithubDirectory(){
+    mkdir -p $TEMP/lines/.github
+    cd $TEMP/lines
+    printf 'all''ways\n' >a.txt
+    printf 'other\tentry\tof a line\n' >.github/.misspell-fixer.ignore.lines
+    $RUN -W a.txt
+    assertSame 'The entry was not saved next to the other ones.'\
+        2 "$(wc -l <.github/.misspell-fixer.ignore.lines|tr -d ' ')"
+    assertFalse 'An ignore file was made in the current directory.'\
+        "[ -e .misspell-fixer.ignore.lines ]"
+    $RUN a.txt
+    assertSame 'The ignored line was found.' 0 $?
+    cp .github/.misspell-fixer.ignore.lines .
+    $RUN a.txt
+    assertSame 'The ignore files of two places were accepted.' 105 $?
+    cd -
+    rm -rf $TEMP/lines
 }
 
 testWhitelistConflictWithDoubleWhitelist(){
@@ -1270,6 +1346,9 @@ suite(){
     export TEST_OUTPUT=$TEMP/output.default
     suite_addTest testWhitelist
     suite_addTest testWhitelistWithFileNameOverride
+    suite_addTest testIgnoredLinesAreFoundAnywhere
+    suite_addTest testIgnoredTypoStaysWhenItsLineIsFixed
+    suite_addTest testIgnoredLinesInTheGithubDirectory
     suite_addTest testWhitelistConflictWithRealRun
     suite_addTest testWhitelistConflictWithDoubleWhitelist
     suite_addTest testShowDiff

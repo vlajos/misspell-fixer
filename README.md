@@ -73,16 +73,32 @@ Files and directories with a newline character in their name are always skipped,
 
 #### Whitelisting and Ignore Functionality:
 
-Misspell Fixer automatically excludes issues matching patterns listed in `.misspell-fixer.ignore` or `.github/.misspell-fixer.ignore`.
-The ignore file format follows the prefiltering temporary result format:
+Misspell Fixer has two ignore files. An issue listed in either of them is excluded.
+They are looked for in the current directory or in `.github/` (but not in both).
+
+* `-W` Append discovered issues to the file of the ignored lines instead of applying fixes based on other settings.
+* `-w filename` Specify a custom ignore file path (overrides default ignore file locations). The file of the ignored lines is `filename.lines`.
+
+##### Ignored lines: `.misspell-fixer.ignore.lines`
+
+This is the file `-W` writes. It has one line for every accepted issue:
+
+`filename<TAB>matched word<TAB>text of the line`
+
+An issue is recognised by the text of its line and not by the number of the line, so an entry stays valid when the line gets to another place of the file.
+Whitespace does not matter: in the text every run of whitespace is one space, and there is none at its ends. Only the first 200 characters of the text count.
+The entries are compared as they are, they are not patterns. Identical lines of a file share one entry.
+
+An entry is lost when its line changes, also when Misspell Fixer fixes another typo in that line. The issue is reported again then, and `-W` saves it again.
+
+##### Patterns: `.misspell-fixer.ignore`
+
+This file is written by hand. It follows the prefiltering temporary result format:
 
 `^filename:line number:matched word`
 
-* `-W` Append discovered issues to the ignore file instead of applying fixes based on other settings.
-* `-w filename` Specify a custom ignore file path (overrides default ignore file locations).
-
-The ignore file functions as a grep exclusion list, applied after the prefiltering step.
-Its lines are regular expressions, so `-W` writes the characters of a file name which have a meaning there as a one character set (`a[1].txt` is saved as `a[[]1[]].txt`).
+The file functions as a grep exclusion list, applied after the prefiltering step.
+Its lines are regular expressions, so the characters of a file name which have a meaning there have to be written as a one character set (`a[1].txt` as `a[[]1[]].txt`).
 This enables exclusion of specific prefixes or entire files.
 To exclude complete files, use only the filename:
 
@@ -92,11 +108,13 @@ To exclude an entire directory:
 
 `^directory`
 
-Path matching is based on the current invocation context.
+Earlier versions of `-W` wrote their entries, with the line numbers, into this file. Those entries keep working; deleting them and running `-W` once moves them to the file of the ignored lines.
+
+Path matching is based on the current invocation context in both files.
 Accessing the same target via different paths from the same working directory may not apply
-whitelist entries consistently. For example, in directory `x`, whitelist entries created with
+the entries consistently. For example, in directory `x`, entries created with
 target `.` will not apply to target `../x`, despite referencing identical content.
-Manual editing of the whitelist file can work around this limitation.
+Manual editing of the ignore files can work around this limitation.
 
 ### Exit Codes
 

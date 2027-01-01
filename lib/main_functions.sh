@@ -258,6 +258,8 @@ function execute_prefiltering {
 
 function apply_whitelist_on_prefiltered_list {
     local iteration_tmp_file=$1
+    local matches=$iteration_tmp_file.matches.all
+    local ignored=$tmpfile.ignored_by_their_lines
 
     if [[ -s "$opt_whitelist_filename" ]]; then
         warning "Skipping whitelisted entries based"\
@@ -265,36 +267,129 @@ function apply_whitelist_on_prefiltered_list {
         "$GREP"\
             -v\
             -f "$opt_whitelist_filename"\
-            "$iteration_tmp_file.matches.all"\
-            >"$iteration_tmp_file.matches.all.only_non_whitelisted"
-        mv\
-            "$iteration_tmp_file.matches.all.only_non_whitelisted"\
-            "$iteration_tmp_file.matches.all"
+            "$matches"\
+            >"$matches.only_non_whitelisted"
+        mv "$matches.only_non_whitelisted" "$matches"
+    fi
+    if [[ -s $ignored ]]; then
+        # The matches which an earlier iteration ignored by their lines.
+        # Fixing another typo of such a line changes its text, so it
+        # would not be recognised anymore, but its number is the same.
+        "$GREP" -Fxv -f "$ignored" "$matches" >"$matches.only_non_whitelisted"
+        mv "$matches.only_non_whitelisted" "$matches"
+    fi
+    if [[ -s "$opt_ignored_lines_filename" ]]; then
+        warning "Skipping ignored lines based"\
+            "on $opt_ignored_lines_filename."
+        process_matches_with_their_lines\
+            filter\
+            "$opt_ignored_lines_filename"\
+            "$ignored.new"\
+            <"$matches"\
+            >"$matches.only_non_whitelisted"
+        if [[ -f $ignored.new ]]; then
+            cat "$ignored.new" >>"$ignored"
+            rm "$ignored.new"
+        fi
+        mv "$matches.only_non_whitelisted" "$matches"
     fi
 }
 
-# The whitelist is a list of regular expressions, so a saved match has to
-# be one which matches itself: the characters with a meaning there are
-# written as a one character set (or with a backslash), which reads the
-# same way as a basic and as an extended expression. The dot stays: it
-# matches itself too, and the usual entries stay readable.
-function escape_matches_for_whitelist {
-    awk '{
-        out = ""
-        n = length($0)
-        for (i = 1; i <= n; i++) {
-            c = substr($0, i, 1)
-            if (c == "\\") {
-                c = "[\\\\]"
-            } else if (c == "^") {
-                c = "\\^"
-            } else if (index("[]*()?+{|$", c)) {
-                c = "[" c "]"
+# The entries of the file of the ignored lines are
+#     filename<TAB>pattern<TAB>text of the line
+# so a match ("filename:line:pattern", read from the standard input) is
+# recognised by the text of its line, wherever that line is in the file.
+# In the text every run of whitespace is one space, there is none at its
+# ends, and a long text is cut, so indenting the line again does not
+# matter. The entries are compared as they are, they are not patterns.
+# $1: "save" prints the entries of the matches which are not among the
+#     known entries yet. "filter" prints the matches which are not
+#     ignored by the known entries, and writes the ignored ones into $3.
+# $2: the file of the known entries.
+function process_matches_with_their_lines {
+    MISSPELL_FIXER_MODE=$1\
+    MISSPELL_FIXER_ENTRIES=$2\
+    MISSPELL_FIXER_IGNORED=$3\
+    LC_ALL=C awk '
+        BEGIN {
+            mode = ENVIRON["MISSPELL_FIXER_MODE"]
+            entries = ENVIRON["MISSPELL_FIXER_ENTRIES"]
+            ignored_matches = ENVIRON["MISSPELL_FIXER_IGNORED"]
+            limit = 200
+            if (entries != "") {
+                while ((getline entry < entries) > 0) {
+                    known[entry] = 1
+                }
+                close(entries)
             }
-            out = out c
         }
-        print "^" out
-    }'
+        {
+            # The file name can have colons in it, so the line and the
+            # pattern are taken from the end.
+            i = length($0)
+            while (i > 0 && substr($0, i, 1) != ":") {
+                i--
+            }
+            rest = substr($0, 1, i - 1)
+            j = length(rest)
+            while (j > 0 && substr(rest, j, 1) != ":") {
+                j--
+            }
+            file = substr(rest, 1, j - 1)
+            number = substr(rest, j + 1) + 0
+            match_record[NR] = $0
+            match_pattern[NR] = substr($0, i + 1)
+            match_file[NR] = file
+            match_line[NR] = number
+            wanted[file, number] = 1
+            if (!(file in last_line)) {
+                files[++file_count] = file
+                last_line[file] = 0
+            }
+            if (number > last_line[file]) {
+                last_line[file] = number
+            }
+        }
+        END {
+            for (f = 1; f <= file_count; f++) {
+                file = files[f]
+                number = 0
+                while (number < last_line[file] &&
+                    (getline text < file) > 0)
+                {
+                    number++
+                    if ((file, number) in wanted) {
+                        gsub(/[ \t\r\f\v]+/, " ", text)
+                        sub(/^ /, "", text)
+                        sub(/ $/, "", text)
+                        texts[file, number] = substr(text, 1, limit)
+                    }
+                }
+                close(file)
+            }
+            for (m = 1; m <= NR; m++) {
+                file = match_file[m]
+                number = match_line[m]
+                if ((file, number) in texts) {
+                    entry = file "\t" match_pattern[m] "\t" texts[file, number]
+                    if (mode == "save") {
+                        if (!(entry in known)) {
+                            known[entry] = 1
+                            print entry
+                        }
+                        continue
+                    }
+                    if (entry in known) {
+                        print match_record[m] >ignored_matches
+                        continue
+                    }
+                }
+                if (mode != "save") {
+                    print match_record[m]
+                }
+            }
+        }
+    '
 }
 
 # The rules as the sed of this machine reads them. (See the check of the
@@ -381,10 +476,15 @@ function iterate_through_targets {
 
     if [[ -s $iteration_tmp_file.matches.all ]]; then
         if [[ $opt_whitelist_save = 1 ]]; then
-            warning "Saving found misspells into $opt_whitelist_filename."
-            escape_matches_for_whitelist\
+            warning "Saving found misspells into $opt_ignored_lines_filename."
+            process_matches_with_their_lines\
+                save\
+                "$opt_ignored_lines_filename"\
                 <"$iteration_tmp_file.matches.all"\
-                >> "$opt_whitelist_filename"
+                >"$iteration_tmp_file.new_entries"
+            cat "$iteration_tmp_file.new_entries"\
+                >>"$opt_ignored_lines_filename"
+            rm "$iteration_tmp_file.new_entries"
         else
             iterate_through_prefiltered_files\
                 "$iteration"\

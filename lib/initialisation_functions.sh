@@ -273,7 +273,7 @@ function process_command_arguments {
             ;;
             W)
                 warning "-W Save found misspelled file entries into "\
-                    "$opt_whitelist_filename instead of fixing them."
+                    "$opt_whitelist_filename.lines instead of fixing them."
                 opt_whitelist_save=1
             ;;
             \?)
@@ -307,6 +307,7 @@ function process_command_arguments {
         '('
         -iname "${tmpdir##*/}"
         -o -iname "$opt_whitelist_filename"
+        -o -iname "$opt_whitelist_filename.lines"
         -o -iname '*.BAK'
         $cmd_part_ignore_scm $cmd_part_ignore_bin
         ')' -prune -o
@@ -344,16 +345,31 @@ function handle_parameter_conflicts {
     return 0
 }
 
+# There are two ignore files: the one of the patterns, and the one of
+# the ignored lines next to it, with ".lines" after its name. They are
+# in the current directory or in .github, but not in both.
 function handle_whitelist_configfile {
-    if [[ -s ".github/$opt_whitelist_filename" && -s "$opt_whitelist_filename" ]]; then
+    local in_github=.github/$opt_whitelist_filename
+    local here=0
+    local there=0
+
+    if [[ -s $opt_whitelist_filename || -s $opt_whitelist_filename.lines ]]
+    then
+        here=1
+    fi
+    if [[ -s $in_github || -s $in_github.lines ]]; then
+        there=1
+    fi
+    if [[ $here = 1 && $there = 1 ]]; then
         warning "We found both .github/$opt_whitelist_filename and $opt_whitelist_filename."\
             " We can handle only one at the moment."
         return 105
     fi
 
-    if [[ -s ".github/$opt_whitelist_filename" ]]; then
-        opt_whitelist_filename=".github/$opt_whitelist_filename"
+    if [[ $there = 1 ]]; then
+        opt_whitelist_filename=$in_github
     fi
+    opt_ignored_lines_filename=$opt_whitelist_filename.lines
 }
 
 function check_grep_version {
