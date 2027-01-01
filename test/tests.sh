@@ -763,6 +763,69 @@ testWhitelistWithFileNameOverride(){
     cd -
 }
 
+# The ignore file of the patterns works as it did before the file of the
+# ignored lines: with the entries which an earlier -W saved into it (they
+# have the numbers of the lines, and the escaped characters of the file
+# names) and with the ones written by hand, in the current directory and
+# in .github too. A new -W does not touch it.
+testIgnoreFileOfThePatterns(){
+    local place
+    local ignore
+    for place in . .github; do
+        ignore=$TEMP/$place/.misspell-fixer.ignore
+        mkdir -p "$TEMP/$place" $TEMP/work/skipped
+        cp test/stubs/0.txt $TEMP/work/0.txt
+        printf 'acc''idently\n' >"$TEMP/work/a[1].txt"
+        printf 'acc''idently\n' >$TEMP/work/a1.txt
+        printf 'acc''idently\n' >$TEMP/work/whole.txt
+        printf 'acc''idently\n' >$TEMP/work/skipped/in.txt
+        {
+            # as -W saved them
+            printf '^work/0.txt:1:succ''esful\n'
+            printf '^work/0.txt:2:succ''esful\n'
+            printf '^work/a[[]1[]].txt:1:acc''idently\n'
+            # a file and a directory, written by hand
+            printf '^work/whole.txt\n'
+            printf '^work/skipped\n'
+        } >"$ignore"
+        cp "$ignore" $TEMP/ignore.saved
+
+        cd $TEMP
+        runAndCountIterations -rn work
+        cd -
+        assertSame "Not fixed in one iteration ($place)." '0 1' "$RUN_RESULT"
+        assertSame "The lines of the saved entries were not kept ($place)."\
+            "$(printf 'succ''esful\nsucc''esfully\nlower than')"\
+            "$(cat $TEMP/work/0.txt)"
+        assertSame "The file of the escaped name was not kept ($place)."\
+            'acc''idently' "$(cat "$TEMP/work/a[1].txt")"
+        assertSame "The escaped name ignored another file too ($place)."\
+            'accidentally' "$(cat $TEMP/work/a1.txt)"
+        assertSame "The ignored file was not kept ($place)."\
+            'acc''idently' "$(cat $TEMP/work/whole.txt)"
+        assertSame "The ignored directory was not kept ($place)."\
+            'acc''idently' "$(cat $TEMP/work/skipped/in.txt)"
+
+        # the new entries get into the other file, next to this one
+        cp test/stubs/0.txt $TEMP/work/later.txt
+        cd $TEMP
+        $RUN -W work
+        assertSame "Saving failed ($place)." 0 $?
+        $RUN work
+        assertSame "Something is still found after saving ($place)." 0 $?
+        cd -
+        assertSame "The new entries are not next to the patterns ($place)."\
+            3 "$(wc -l <"$ignore.lines"|tr -d ' ')"
+        diff -u $TEMP/ignore.saved "$ignore"
+        assertTrue "The file of the patterns was changed ($place)." $?
+
+        rm "$ignore" "$ignore.lines" $TEMP/ignore.saved
+        rm "$TEMP/work/a[1].txt" $TEMP/work/a1.txt $TEMP/work/whole.txt
+        rm -r $TEMP/work/skipped $TEMP/work/later.txt
+    done
+    rmdir $TEMP/.github
+}
+
 # An ignored line is recognised by its text, so it stays ignored when it
 # gets to another line of the file, or when it is indented in another
 # way. (The saved entries had the line numbers in them, so they were
@@ -1346,6 +1409,7 @@ suite(){
     export TEST_OUTPUT=$TEMP/output.default
     suite_addTest testWhitelist
     suite_addTest testWhitelistWithFileNameOverride
+    suite_addTest testIgnoreFileOfThePatterns
     suite_addTest testIgnoredLinesAreFoundAnywhere
     suite_addTest testIgnoredTypoStaysWhenItsLineIsFixed
     suite_addTest testIgnoredLinesInTheGithubDirectory
