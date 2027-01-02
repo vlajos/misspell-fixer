@@ -1093,6 +1093,38 @@ testFailingFindIsReported(){
     assertTrue 'The listed files were not fixed.' $?
 }
 
+# With a UTF-8 locale in LC_ALL the grep took a letter of another
+# alphabet as a part of the word, the collecting of the words for the
+# narrowing did not: the narrowed rules missed the typo next to such a
+# letter, which the direct search fixed. Now both work with bytes.
+testLocaleDoesNotChangeTheWords(){
+    local locale
+    local options
+    locale=$(locale -a 2>/dev/null|grep -i 'utf-*8'|head -1)
+    if [[ -z $locale ]]; then
+        echo 'There is no UTF-8 locale here so we do not test with one.'
+        return
+    fi
+    for options in -rnu -rnuRVD; do
+        {
+            printf '\303\251add''resse\n'
+            printf 'di''ferent\303\251\n'
+        } >$TEMP/work/1.txt
+        {
+            printf '\303\251address\n'
+            printf 'different\303\251\n'
+        } >$TEMP/expected/1.txt
+        cd $TEMP
+        LC_ALL=$locale runAndCountIterations $options work/1.txt 2>/dev/null
+        cd -
+        assertSame "Not fixed in one iteration by $options." '0 1'\
+            "$RUN_RESULT"
+        diff -u $TEMP/expected/1.txt $TEMP/work/1.txt
+        assertTrue "Expected output differs with $options." $?
+    done
+    rm $TEMP/work/1.txt $TEMP/expected/1.txt
+}
+
 # The parallel greps (-P, -f) wrote into the same output, and cut the
 # records of each other, so a part of the files stayed as it was. It
 # needs more than 100 files (so more than one grep), and more output
@@ -1685,6 +1717,7 @@ suite(){
     suite_addTest testNewlineInFileNames
     suite_addTest testFileNameOfAnotherEncoding
     suite_addTest testParallelSearchKeepsTheMatches
+    suite_addTest testLocaleDoesNotChangeTheWords
     suite_addTest testWordsAtTheEndsOfTheFilesNarrowed
     suite_addTest testPatternsWithPunctuationNarrowed
     suite_addTest testWordsOfTheResolvedContradictions

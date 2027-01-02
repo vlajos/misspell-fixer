@@ -13,6 +13,12 @@ export -f verbose
 function initialise_variables {
     set -f
 
+    # Every tool works with bytes here: a word is made of ASCII letters,
+    # digits and underscores for all of them. LC_ALL is set too: it
+    # overrides the other two, so with a UTF-8 locale in it the grep took
+    # the letters of other alphabets as parts of the words, while the
+    # collecting of the words for the narrowing did not.
+    export LC_ALL=C
     export LC_CTYPE=C
     export LANG=C
 
