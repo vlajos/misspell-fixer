@@ -386,6 +386,19 @@ function handle_whitelist_configfile {
         opt_whitelist_filename=$in_github_directory
     fi
     opt_ignored_lines_filename=$opt_whitelist_filename.lines
+
+    # A pattern which the grep does not accept would make the filtering
+    # fail later, and a failed filtering leaves nothing to fix: the run
+    # would end as if there were no typos at all. (A grep ends with 1
+    # here, nothing matches in an empty file. 2 or more is an error.)
+    if [[ -s $opt_whitelist_filename ]]; then
+        "$GREP" -a -q -f "$opt_whitelist_filename" /dev/null
+        if [[ $? -ge 2 ]]; then
+            warning "The patterns of $opt_whitelist_filename can not be"\
+                "used (see the message above). => Exiting."
+            return 110
+        fi
+    fi
 }
 
 function check_grep_version {

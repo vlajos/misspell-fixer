@@ -1093,6 +1093,31 @@ testFailingFindIsReported(){
     assertTrue 'The listed files were not fixed.' $?
 }
 
+# A pattern of the ignore file which the grep does not accept: the
+# filtering failed, its empty output was taken as the list of the matches,
+# so the run ended as if there were no typos. Now it is refused at the
+# start. (A grep which does not tell about the wrong pattern can not be
+# checked this way.)
+testWrongPatternInTheIgnoreFile(){
+    printf '^a[1.txt\n' >$TEMP/wrong.ignore
+    grep -q -f $TEMP/wrong.ignore /dev/null 2>/dev/null
+    if [[ $? -lt 2 ]]; then
+        echo 'The grep accepts this pattern so we do not test it.'
+        rm $TEMP/wrong.ignore
+        return
+    fi
+    mv $TEMP/wrong.ignore $TEMP/.misspell-fixer.ignore
+    printf 'succ''esful\n' >$TEMP/work/1.txt
+    cd $TEMP
+    TMP=$($RUN -rn work/1.txt 2>&1)
+    assertSame 'The wrong pattern is not in the exit code.' 110 $?
+    cd -
+    echo "$TMP"|grep -q 'The patterns of .misspell-fixer.ignore can not be used'
+    assertTrue "The wrong pattern was not told: $TMP" $?
+    assertSame 'The file was changed.' 'succ''esful' "$(cat $TEMP/work/1.txt)"
+    rm $TEMP/.misspell-fixer.ignore $TEMP/work/1.txt
+}
+
 # A failing search was taken as a search which found nothing: a real run
 # ended with 0 while a file was not even read. Now the files which can
 # be read are fixed, and the exit code tells about the others.
@@ -1757,6 +1782,7 @@ suite(){
     suite_addTest testFileNameOfAnotherEncoding
     suite_addTest testParallelSearchKeepsTheMatches
     suite_addTest testLocaleDoesNotChangeTheWords
+    suite_addTest testWrongPatternInTheIgnoreFile
     suite_addTest testFailingSearchIsReported
     suite_addTest testParallelismHasToBeANumber
     suite_addTest testWordsAtTheEndsOfTheFilesNarrowed
