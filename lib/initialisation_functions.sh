@@ -133,7 +133,9 @@ function initialise_variables {
     # line with these options: only the first one gets the file name and
     # the line number. So its output format is spelled out.
     grep_match_options=(-a -noH)
+    grep_is_ugrep=0
     if [[ $("$GREP" --version 2>/dev/null|head -1) = ugrep* ]]; then
+        grep_is_ugrep=1
         grep_match_options=(-a '--format=%f:%n:%o%~')
         # An older ugrep (for example 3.7) can also count the lines wrong
         # when it reads a file in more than one piece: a match after the

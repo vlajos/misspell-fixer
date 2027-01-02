@@ -1095,6 +1095,26 @@ testFailingFindIsReported(){
     assertTrue 'The listed files were not fixed.' $?
 }
 
+# A UTF-16 file (with its byte order mark): an ugrep reads it as such,
+# and finds its typos, but sed can not fix them, so every real run ended
+# with 1 because of it. Such a file is left out now, as with the other
+# greps.
+testUtf16FileIsLeftOut(){
+    printf '\377\376s\000u\000c\000c\000e\000s\000f\000u\000l\000\n\000'\
+        >$TEMP/work/utf16.txt
+    cp $TEMP/work/utf16.txt $TEMP/utf16.saved
+    printf 'succ''esful\n' >$TEMP/work/1.txt
+    cd $TEMP
+    runAndCountIterations -rn work/utf16.txt work/1.txt 2>/dev/null
+    cd -
+    assertSame 'Not fixed in one iteration.' '0 1' "$RUN_RESULT"
+    assertSame 'The other file was not fixed.'\
+        'successful' "$(cat $TEMP/work/1.txt)"
+    cmp -s $TEMP/utf16.saved $TEMP/work/utf16.txt
+    assertTrue 'The UTF-16 file was changed.' $?
+    rm $TEMP/utf16.saved $TEMP/work/utf16.txt $TEMP/work/1.txt
+}
+
 # The sed of BusyBox: it does not know -b, as the one of BSD, but its -i
 # is like the one of the GNU sed. It was taken for a GNU one (by the
 # text of its error message), so every fix failed with it.
@@ -2011,6 +2031,7 @@ suite(){
     suite_addTest testFileNameOfAnotherEncoding
     suite_addTest testParallelSearchKeepsTheMatches
     suite_addTest testLocaleDoesNotChangeTheWords
+    suite_addTest testUtf16FileIsLeftOut
     suite_addTest testSedOfBusyBox
     suite_addTest testBinaryNamesAreForFilesOnly
     suite_addTest testLongIgnoredLines

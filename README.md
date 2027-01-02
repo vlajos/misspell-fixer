@@ -70,6 +70,7 @@ The grep itself is chosen in this order: `ugrep`, `ggrep`, `grep`. The `MISSPELL
 * `-m` Disable file size filtering. Default behavior ignores files larger than 1MB (typically CSV files, minified JavaScript, etc.).
 
 Files and directories with a newline character in their name are always skipped, with a warning naming them.
+UTF-16 and UTF-32 files (the ones which start with a byte order mark) are not checked: an ugrep would find their typos, but they can not be fixed, so such files are left out with a warning.
 
 #### Whitelisting and Ignore Functionality:
 

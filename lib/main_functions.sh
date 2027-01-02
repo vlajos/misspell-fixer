@@ -222,6 +222,40 @@ function narrow_rules_to_vocabulary {
         LC_ALL=C sort -u >"$narrow_tmp.one_sided.tokens"
 }
 
+# An ugrep reads a file which starts with the byte order mark of UTF-16
+# (or of UTF-32) in that encoding, so it finds the typos of such a file.
+# sed works with bytes, it can not fix them: every real run ended with 1
+# because of such a file. (The other greps do not find these typos.)
+# The matches of these files are left out, with a warning.
+function drop_matches_of_other_encodings {
+    if [[ $grep_is_ugrep != 1 ]]; then
+        cat
+        return
+    fi
+    LC_ALL=C awk '
+        {
+            # "filename:line:pattern", the file name can have colons
+            file = $0
+            sub(/:[0-9]+:[^:]*$/, "", file)
+            if (!(file in fixable)) {
+                first = ""
+                getline first < file
+                close(file)
+                mark = substr(first, 1, 2)
+                fixable[file] = !(mark == "\377\376" || mark == "\376\377")
+                if (!fixable[file]) {
+                    print "misspell-fixer: !! Skipping it because it is"\
+                        " not a file of bytes (UTF-16 or UTF-32): " file\
+                        >"/dev/stderr"
+                }
+            }
+            if (fixable[file]) {
+                print
+            }
+        }
+    '
+}
+
 # The lists of the files and of the matches are text for every grep
 # here (-a): a file name does not have to be valid in the encoding which
 # the grep expects. Without that one such name made the whole list a
@@ -310,7 +344,8 @@ function execute_prefiltering {
     LC_ALL=C sort\
         -u\
         |\
-    "$GREP" -a ':' \
+    "$GREP" -a ':' |\
+    drop_matches_of_other_encodings\
         >"$iteration_tmp_file.matches.all"
     rm -f\
         "$iteration_tmp_file.part.1"\
