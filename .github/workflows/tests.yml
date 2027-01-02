@@ -4,6 +4,10 @@ on:
   push:
   pull_request:
 
+# The tests only read the repository.
+permissions:
+  contents: read
+
 jobs:
   tests:
     name: ${{ matrix.os }} with ${{ matrix.grep }}
