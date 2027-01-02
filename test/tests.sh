@@ -1570,8 +1570,22 @@ testParallelSearchKeepsTheMatches(){
             close(file)
         }
     }' | LC_ALL=C sort >$TEMP/parallel.expected
-    $RUN -W -P 8 parallel 2>/dev/null
+    # (xargs is watched: the search has to get the asked parallelism)
+    mkdir $TEMP/watched-xargs
+    {
+        echo '#!/bin/bash'
+        echo 'echo "$*" >>"$XARGS_LOG"'
+        echo 'exec "$REAL_XARGS" "$@"'
+    } >$TEMP/watched-xargs/xargs
+    chmod +x $TEMP/watched-xargs/xargs
+    export REAL_XARGS XARGS_LOG=$TEMP/xargs.log
+    REAL_XARGS=$(command -v xargs)
+    PATH=$TEMP/watched-xargs:$PATH $RUN -W -P 8 parallel 2>/dev/null
     assertSame 'Saving failed.' 0 $?
+    grep -q -e '-P 8 ' $TEMP/xargs.log
+    assertTrue 'The search was not parallel.' $?
+    unset REAL_XARGS XARGS_LOG
+    rm -r $TEMP/watched-xargs $TEMP/xargs.log
     LC_ALL=C sort .misspell-fixer.ignore.lines >$TEMP/parallel.saved
     cd -
     TMP=$(diff $TEMP/parallel.expected $TEMP/parallel.saved|grep -c '^[<>]')
