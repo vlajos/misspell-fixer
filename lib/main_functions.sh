@@ -42,6 +42,10 @@ function prepare_rules_for_prefiltering {
         "$GREP" -v '^\\b.*\\[bB]$'\
         >"$tmpfile.prepared.grep.patterns.one_sided"
 
+    if [[ $opt_identifiers = 1 ]]; then
+        prepare_rules_for_identifiers
+    fi
+
     decide_narrowing
     if [[ $narrow = 1 ]]; then
         # "simple" patterns consist of word characters only, so they can
@@ -72,8 +76,6 @@ function prepare_rules_for_prefiltering {
             esac
         done <"$tmpfile.prepared.grep.patterns.one_sided"\
             >"$tmpfile.prepared.narrow.one_sided.sed"
-        # read after every target file, see the collecting of the vocabulary
-        echo >"$tmpfile.prepared.narrow.newline"
     fi
 }
 
@@ -88,7 +90,9 @@ function decide_narrowing {
     narrow=${MISSPELL_FIXER_NARROW:-auto}
     if [[ $narrow != 0 && $narrow != 1 ]]; then
         narrow=1
-        if "$GREP" --version 2>/dev/null|\
+        # (For the identifiers the words are collected anyway.)
+        if [[ $opt_identifiers != 1 ]] &&\
+            "$GREP" --version 2>/dev/null|\
             head -1|\
             "$GREP" -q -e 'GNU grep' -e 'ugrep'
         then
@@ -206,21 +210,176 @@ function grep_whole_words {
     return $status
 }
 
-function narrow_rules_to_vocabulary {
+# The vocabulary of the listed files: their distinct words.
+function collect_vocabulary {
     local file_list=$1
-    local narrow_tmp=$2
-    local tab=$'\t'
+    local vocabulary=$2
 
     # A file may end without a newline, and then its last word would be
     # read as one word with the first word of the next file. So a file
     # of one newline is read after every file.
+    echo >"$tmpfile.prepared.newline"
     tr '\0' '\n' <"$file_list"|\
-        NEWLINE_FILE=$tmpfile.prepared.narrow.newline\
+        NEWLINE_FILE=$tmpfile.prepared.newline\
             awk '{ print; print ENVIRON["NEWLINE_FILE"] }'|\
         tr '\n' '\0'|\
         xargs -0 cat 2>/dev/null|\
         LC_ALL=C tr -cs 'A-Za-z0-9_' '\n'|\
-        LC_ALL=C sort -u >"$narrow_tmp.vocabulary"
+        LC_ALL=C sort -u >"$vocabulary"
+}
+
+# The rules which can fix a part of an identifier, as
+# "kind<TAB>typo<TAB>fix". The kinds: W is a whole word rule, P fixes the
+# start of a word, S fixes the end of a word. Only the rules of letters
+# are used: a fix with a space or with an apostrophe in it would break
+# the identifier. (The rules without word boundaries find their typos in
+# the identifiers without this.)
+function prepare_rules_for_identifiers {
+    awk '{
+        if (substr($0, 1, 2) != "s/" || substr($0, length($0) - 1) != "/g") {
+            next
+        }
+        if (split(substr($0, 3, length($0) - 4), parts, "/") != 2) {
+            next
+        }
+        typo = parts[1]
+        fix = parts[2]
+        if (fix !~ /^[A-Za-z]+$/) {
+            next
+        }
+        if (typo ~ /^\\b[A-Za-z]+\\b$/) {
+            print "W\t" substr(typo, 3, length(typo) - 4) "\t" fix
+        } else if (typo ~ /^\\b[A-Za-z]+$/) {
+            print "P\t" substr(typo, 3) "\t" fix
+        } else if (typo ~ /^[A-Za-z]+\\b$/) {
+            print "S\t" substr(typo, 1, length(typo) - 2) "\t" fix
+        }
+    }' "$tmpfile.prepared.sed.all_rules"\
+        >"$tmpfile.prepared.identifier.rules"
+}
+
+# The identifiers (-I): a rule with word boundaries does not find its
+# typo in the middle of "some_typo_here" or of "someTypoHere", because
+# the whole identifier is one word for grep and for sed. So the words of
+# the files are cut into their parts: at the underscores, at the digits
+# and where the case changes ("some", "Typo", "Here", or "HTTP" and
+# "Server"). When a rule fixes a part, a rule is made for the whole
+# identifier: its typo is the identifier, its fix is the identifier with
+# the fixed part. These rules are looked for and used as the other whole
+# word rules. They are printed here as "identifier<TAB>rule".
+#
+# A part is fixed only when
+# - it has at least five letters (the shorter ones are mostly
+#   abbreviations, which only look like the typos of short words),
+# - its fix has the same case as the part itself (lower case, upper case
+#   or capitalised), so the identifier keeps its style.
+# A rule for the start of a word is not used for the first part, and a
+# rule for the end of a word is not used for the last one: those rules
+# match there by themselves.
+function derive_rules_for_identifiers {
+    local vocabulary=$1
+
+    sed -n\
+        -e 's/\([a-z]\)\([A-Z]\)/\1 \2/g'\
+        -e 's/\([A-Z]\)\([A-Z][a-z]\)/\1 \2/g'\
+        -e 's/[_0-9][_0-9]*/ & /g'\
+        -e '/ /p'\
+        "$vocabulary"|\
+    MISSPELL_FIXER_RULES=$tmpfile.prepared.identifier.rules\
+    LC_ALL=C awk '
+        function case_of(text) {
+            if (text ~ /^[a-z]+$/) {
+                return "lower"
+            }
+            if (text ~ /^[A-Z]+$/) {
+                return "upper"
+            }
+            if (text ~ /^[A-Z][a-z]+$/) {
+                return "capitalised"
+            }
+            return "mixed"
+        }
+        # The fix of a part by the rules of one kind, or the part itself.
+        # These rules are listed by the first (or by the last) three
+        # letters of their typos.
+        function fixed_by(rules, part, at_start,    count, i, typo, list) {
+            count = split(rules, list, " ")
+            for (i = 1; i <= count; i++) {
+                typo = typos[list[i]]
+                if (length(typo) > length(part)) {
+                    continue
+                }
+                if (at_start) {
+                    if (substr(part, 1, length(typo)) == typo) {
+                        return fixes[list[i]] substr(part, length(typo) + 1)
+                    }
+                } else if (substr(part, length(part) - length(typo) + 1)\
+                    == typo)
+                {
+                    return substr(part, 1, length(part) - length(typo))\
+                        fixes[list[i]]
+                }
+            }
+            return part
+        }
+        BEGIN {
+            shortest = 5
+            rules = ENVIRON["MISSPELL_FIXER_RULES"]
+            while ((getline line < rules) > 0) {
+                split(line, rule, "\t")
+                if (rule[1] == "W") {
+                    whole[rule[2]] = rule[3]
+                    continue
+                }
+                count++
+                typos[count] = rule[2]
+                fixes[count] = rule[3]
+                if (rule[1] == "P") {
+                    start = substr(rule[2], 1, 3)
+                    for_start[start] = for_start[start] " " count
+                } else {
+                    end = substr(rule[2], length(rule[2]) - 2)
+                    for_end[end] = for_end[end] " " count
+                }
+            }
+        }
+        {
+            identifier = ""
+            fixed = ""
+            for (i = 1; i <= NF; i++) {
+                part = $i
+                identifier = identifier part
+                fix = part
+                if (length(part) >= shortest && part ~ /^[A-Za-z]+$/) {
+                    if (part in whole) {
+                        fix = whole[part]
+                    } else {
+                        start = substr(part, 1, 3)
+                        end = substr(part, length(part) - 2)
+                        if (i > 1 && (start in for_start)) {
+                            fix = fixed_by(for_start[start], part, 1)
+                        }
+                        if (fix == part && i < NF && (end in for_end)) {
+                            fix = fixed_by(for_end[end], part, 0)
+                        }
+                    }
+                    if (case_of(fix) != case_of(part)) {
+                        fix = part
+                    }
+                }
+                fixed = fixed fix
+            }
+            if (fixed != identifier) {
+                print identifier "\ts/\\b" identifier "\\b/" fixed "/g"
+            }
+        }
+    '|\
+        rules_for_this_sed
+}
+
+function narrow_rules_to_vocabulary {
+    local narrow_tmp=$1
+    local tab=$'\t'
 
     # whole word rules: the patterns which are words of the vocabulary.
     LC_ALL=C comm -12\
@@ -313,10 +472,23 @@ function execute_prefiltering {
 
     local patterns=$tmpfile.prepared.grep.patterns
     local patterns_word_limited=$tmpfile.prepared.grep.patterns.word_limited
+    if [[ $narrow = 1 || $opt_identifiers = 1 ]]; then
+        collect_vocabulary "$file_list" "$narrow_tmp.vocabulary"
+    fi
     if [[ $narrow = 1 ]]; then
-        narrow_rules_to_vocabulary "$file_list" "$narrow_tmp"
+        narrow_rules_to_vocabulary "$narrow_tmp"
         patterns=$narrow_tmp.patterns
         patterns_word_limited=$narrow_tmp.word_limited
+    fi
+    if [[ $opt_identifiers = 1 ]]; then
+        # The rules of the identifiers of these files, and the
+        # identifiers themselves among the whole words to look for.
+        derive_rules_for_identifiers "$narrow_tmp.vocabulary"\
+            >"$iteration_tmp_file.identifier.rules_by_key"
+        cut -f 1 "$iteration_tmp_file.identifier.rules_by_key"|\
+            cat "$patterns_word_limited" - |\
+            LC_ALL=C sort -u >"$iteration_tmp_file.identifier.word_limited"
+        patterns_word_limited=$iteration_tmp_file.identifier.word_limited
     fi
 
     # The searches run at the same time. A failing one is not the same
@@ -382,6 +554,7 @@ function execute_prefiltering {
         "$iteration_tmp_file.part.2"\
         "$iteration_tmp_file.part.3"\
         "$file_list"\
+        "$iteration_tmp_file.identifier.word_limited"\
         "$narrow_tmp.vocabulary"\
         "$narrow_tmp.word_limited"\
         "$narrow_tmp.patterns"\
@@ -584,17 +757,23 @@ function iterate_through_prefiltered_files {
         -e 's/^.*:[0-9][0-9]*://'\
         "$iteration_tmp_file.matches.all"|\
     MISSPELL_FIXER_RULES=$tmpfile.prepared.rules_by_key\
+    MISSPELL_FIXER_MORE_RULES=$iteration_tmp_file.identifier.rules_by_key\
     LC_ALL=C awk '
-        {
-            matched[$0] = 1
-        }
-        END {
-            rules = ENVIRON["MISSPELL_FIXER_RULES"]
+        function print_matched(rules,    line) {
             while ((getline line < rules) > 0) {
                 if (substr(line, 1, index(line, "\t") - 1) in matched) {
                     print line
                 }
             }
+        }
+        {
+            matched[$0] = 1
+        }
+        END {
+            print_matched(ENVIRON["MISSPELL_FIXER_RULES"])
+            # the rules made for the identifiers of these files (-I),
+            # when there are such rules
+            print_matched(ENVIRON["MISSPELL_FIXER_MORE_RULES"])
         }
     ' >"$iteration_tmp_file.sed.matched_rules"
     warning "Iteration $iteration: processing."
@@ -709,8 +888,9 @@ function iterate_through_targets {
     if [[ -f $iteration_tmp_file.matched_files ]]; then
         rm "$iteration_tmp_file.matched_files"
     fi
-    rm\
-        "$iteration_tmp_file.matches.all"
+    rm -f\
+        "$iteration_tmp_file.matches.all"\
+        "$iteration_tmp_file.identifier.rules_by_key"
     return $retval
 }
 

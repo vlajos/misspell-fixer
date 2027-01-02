@@ -36,6 +36,7 @@ function initialise_variables {
     help_shown=0
 
     export opt_gitignore=0
+    export opt_identifiers=0
     export opt_whitelist_save=0
 
     export opt_whitelist_filename=".misspell-fixer.ignore"
@@ -192,7 +193,7 @@ function cleanup_temporary_files {
 
 function process_command_arguments {
     local OPTIND
-    while getopts ":dvorfsibnRVDGmughWN:P:w:" opt; do
+    while getopts ":dvorfsibnRVDGImughWN:P:w:" opt; do
         case $opt in
             d)
                 warning "-d Enable debug mode."
@@ -228,6 +229,10 @@ function process_command_arguments {
             b)
                 warning "-b Disable binary ignoring."
                 cmd_part_ignore_bin=''
+            ;;
+            I)
+                warning "-I Fix the parts of the identifiers too."
+                opt_identifiers=1
             ;;
             G)
                 warning "-G Respect .gitignore."

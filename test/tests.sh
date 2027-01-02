@@ -1176,6 +1176,112 @@ testFailingFindIsReported(){
     assertTrue 'The listed files were not fixed.' $?
 }
 
+# The identifiers (-I): a rule with word boundaries did not find its typo
+# in a part of an identifier (some_typo_here, someTypoHere), because the
+# identifier is one word. With -I the parts are fixed too.
+writeIdentifiers(){
+    {
+        printf 'int MY_ACH''EIVE_COUNT = 1;\n'
+        printf 'int my_ach''eive_count(int theAch''eivedValue);\n'
+        printf 'int HTTPAch''eiveServer, ach''eive2, _ach''eive;\n'
+        # the rules for the end and for the start of a word
+        printf 'char *isSuccess''fullNow, *was_success''full_then;\n'
+        printf 'char *not_di''ferentiate_it, *x_di''fer;\n'
+        # a whole word rule and a rule without boundaries in one identifier
+        printf 'int ach''eive_succ''esful, some_Ach''eivements99x;\n'
+        # These stay: the parts are short, or the fix is not one word.
+        printf 'int cl''as_n''am, my_every''time_flag, my_has''nt_flag;\n'
+    } >"$1"
+}
+
+testIdentifierParts(){
+    local narrow
+    {
+        echo 'int MY_ACHIEVE_COUNT = 1;'
+        echo 'int my_achieve_count(int theAchievedValue);'
+        echo 'int HTTPAchieveServer, achieve2, _achieve;'
+        echo 'char *isSuccessfulNow, *was_successful_then;'
+        echo 'char *not_differentiate_it, *x_differ;'
+        echo 'int achieve_successful, some_Achievements99x;'
+        printf 'int cl''as_n''am, my_every''time_flag, my_has''nt_flag;\n'
+    } >$TEMP/expected/1.txt
+    for narrow in 0 1; do
+        writeIdentifiers $TEMP/work/1.txt
+        cd $TEMP
+        MISSPELL_FIXER_NARROW=$narrow\
+            runAndCountIterations -rnIuRVD work/1.txt 2>/dev/null
+        cd -
+        assertSame "Not fixed in one iteration (narrow: $narrow)." '0 1'\
+            "$RUN_RESULT"
+        diff -u $TEMP/expected/1.txt $TEMP/work/1.txt
+        assertTrue "Expected output differs (narrow: $narrow)." $?
+    done
+
+    # without the option only the rule without boundaries has a match
+    writeIdentifiers $TEMP/work/1.txt
+    writeIdentifiers $TEMP/expected/1.txt
+    sed -i.bak -e 's/_succ''esful/_successful/' $TEMP/expected/1.txt
+    rm $TEMP/expected/1.txt.bak
+    cd $TEMP
+    runAndCountIterations -rnuRVD work/1.txt 2>/dev/null
+    cd -
+    assertSame 'Not fixed in one iteration (without -I).' '0 1'\
+        "$RUN_RESULT"
+    diff -u $TEMP/expected/1.txt $TEMP/work/1.txt
+    assertTrue 'The identifiers were fixed without -I.' $?
+    rm $TEMP/work/1.txt $TEMP/expected/1.txt
+}
+
+# The identifier is the typo which is reported, so that is what the
+# ignore file has, and a dry run shows its fix.
+testIdentifierPartsAreReportedAndIgnored(){
+    printf 'int my_ach''eive_count;\n' >$TEMP/work/1.txt
+    cd $TEMP
+    TMP=$(runAndPrintOutput -sIV work/1.txt 2>/dev/null)
+    echo "$TMP"|grep -q '^+int my_achieve_count;$'
+    assertTrue "The fix was not shown: $TMP" $?
+    $RUN -IV work/1.txt 2>/dev/null
+    assertSame 'The dry run did not report the typo.' 1 $?
+    $RUN -W -IV work/1.txt 2>/dev/null
+    assertSame 'Saving failed.' 0 $?
+    assertSame 'The saved entry is not the expected one.'\
+        "$(printf 'work/1.txt\tmy_ach''eive_count\tint my_ach''eive_count;')"\
+        "$(cat .misspell-fixer.ignore.lines)"
+    runAndCountIterations -rnIV work/1.txt 2>/dev/null
+    assertSame 'The ignored identifier was not ignored.' '0 0' "$RUN_RESULT"
+    cd -
+    assertSame 'The ignored identifier was fixed.'\
+        "$(printf 'int my_ach''eive_count;')" "$(cat $TEMP/work/1.txt)"
+    rm $TEMP/.misspell-fixer.ignore.lines $TEMP/work/1.txt
+}
+
+# The same with the sed of BSD and macOS (its stand-in), which needs its
+# own word boundaries in the rules made for the identifiers too.
+testIdentifierPartsWithBsdSed(){
+    if [[ $(echo 'a b'|sed -e 's/\bb\b/x/' 2>/dev/null) != 'a x' ]]; then
+        echo 'The sed is not a GNU one so we do not test with the stand-in.'
+        return
+    fi
+    local options
+    export REAL_SED
+    REAL_SED=$(command -v sed)
+    for options in -rnIV -frnIV -rnvIV; do
+        printf 'int my_ach''eive_count, theAch''eivedValue;\n'\
+            >$TEMP/work/1.txt
+        cd $TEMP
+        PATH=$OLDPWD/test/bsd-sed:$PATH\
+            runAndCountIterations $options work/1.txt 2>/dev/null
+        cd -
+        assertSame "Not fixed in one iteration by $options." '0 1'\
+            "$RUN_RESULT"
+        assertSame "Expected output differs with $options."\
+            'int my_achieve_count, theAchievedValue;'\
+            "$(cat $TEMP/work/1.txt)"
+    done
+    unset REAL_SED
+    rm $TEMP/work/1.txt
+}
+
 # An older ugrep (3.7) does not find some of the whole words when other
 # patterns are the starts of them: with these three typos in the files
 # the second one stayed there, and the run ended with 0.
@@ -2185,6 +2291,9 @@ suite(){
     suite_addTest testFileNameOfAnotherEncoding
     suite_addTest testParallelSearchKeepsTheMatches
     suite_addTest testLocaleDoesNotChangeTheWords
+    suite_addTest testIdentifierParts
+    suite_addTest testIdentifierPartsAreReportedAndIgnored
+    suite_addTest testIdentifierPartsWithBsdSed
     suite_addTest testWholeWordsWhichStartWithOtherTypos
     suite_addTest testUtf16FileIsLeftOut
     suite_addTest testSedOfBusyBox
