@@ -2044,6 +2044,25 @@ testDictionariesAreConsistent(){
     assertTrue "The dictionaries have contradicting rules: $TMP" $?
 }
 
+# "make -j all" ran the linter, which rewrites the dictionaries, at the
+# same time as it made the rules from them: a set of rules could be made
+# from a half written dictionary, and make did not fail.
+testParallelMakeKeepsTheRules(){
+    local rules
+    mkdir $TEMP/make
+    cp -a Makefile util dict rules $TEMP/make/
+    set +f
+    touch $TEMP/make/dict/*.dict
+    (cd $TEMP/make && MAKEFLAGS='' make -j 8 all >/dev/null 2>&1)
+    assertSame 'The parallel make failed.' 0 $?
+    for rules in rules/*.sed; do
+        cmp -s $rules $TEMP/make/$rules
+        assertTrue "The parallel make made other rules: $rules" $?
+    done
+    set -f
+    rm -r $TEMP/make
+}
+
 # The make target of the self spelling test has to run the test: its
 # script is the command, not a part of an environment variable.
 testMakeRunsTheSelfSpellingTest(){
@@ -2173,6 +2192,7 @@ suite(){
     fi
     if command -v make >/dev/null 2>/dev/null
     then
+        suite_addTest testParallelMakeKeepsTheRules
         suite_addTest testMakeRunsTheSelfSpellingTest
         suite_addTest testMakeKeepsTheShunitPrefixOfTheEnvironment
     else

@@ -2,6 +2,10 @@
 
 .PHONY: test prepare_environment coveralls lint_dicts check_dicts
 
+# The linter rewrites the dictionaries, the check and the rules are made
+# from them: these steps have to follow each other.
+.NOTPARALLEL:
+
 all: lint_dicts check_dicts $(wildcard rules/*.sed)
 
 rules/%.sed: dict/%.dict
