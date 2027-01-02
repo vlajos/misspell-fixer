@@ -617,6 +617,8 @@ testGitIgnoreRespectedFromOutside(){
 testGitIgnoreRespectedWithOtherSpellings(){
     gitIgnoreRespectedWithTargets $TEMP ./work/
     gitIgnoreRespectedWithTargets / $TEMP/work
+    # (with two slashes at its end nothing was ignored)
+    gitIgnoreRespectedWithTargets $TEMP work//
 }
 
 testGitIgnoreRespectedForFileTargets(){

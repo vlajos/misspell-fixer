@@ -156,15 +156,18 @@ function collect_git_ignored_files {
     local filename
     for target in "${directories[@]}"; do
         if [[ -d $target ]]; then
+            # find prints the target as it was given, and a slash after
+            # it only when it does not end with one ("dir//file" for
+            # "dir//").
             directory=$target
-            while [[ $directory = */ && $directory != / ]]; do
-                directory=${directory%/}
-            done
+            if [[ $directory != */ ]]; then
+                directory=$directory/
+            fi
             git -C "$target" ls-files -z\
                 --others --ignored --exclude-standard|\
             tr '\0' '\n'|\
             while IFS= read -r filename; do
-                printf '%s/%s\n' "${directory%/}" "$filename"
+                printf '%s%s\n' "$directory" "$filename"
             done
         else
             directory=.
