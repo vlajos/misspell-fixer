@@ -2081,6 +2081,11 @@ testMakeRunsTheSelfSpellingTest(){
     assertTrue 'make -n test_self failed.' $?
     echo "$TMP"|grep -q -E '(^|[[:space:]])test/self-spelling-test\.sh$'
     assertTrue "The self spelling test is not the command: $TMP" $?
+    # it runs with an empty environment: the grep to test with is kept
+    TMP=$(MAKEFLAGS='' MISSPELL_FIXER_GREP=some-grep make -n test_self\
+        2>/dev/null)
+    echo "$TMP"|grep -q 'MISSPELL_FIXER_GREP="some-grep"'
+    assertTrue "The self spelling test does not get the grep: $TMP" $?
 }
 
 # The make targets of the tests have to pass on the place of shunit2:

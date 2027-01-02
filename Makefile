@@ -36,7 +36,9 @@ endif
 
 KCOV=${KCOV_BIN} --include-pattern=misspell-fixer/misspell-fixer,misspell-fixer/lib --path-strip-level=1
 COV_DIR=/tmp/coverage
-KCOV_WITH_ENV=env -i COVERAGE_WRAPPER="${KCOV} ${COV_DIR}-forks $(CURDIR)/test/coverage_wrapper.sh" SHUNIT_PREFIX="${SHUNIT_PREFIX}" ${KCOV}
+# (These run with an empty environment, so what the tests need from it is
+# passed on: the place of shunit2 and the grep to test with.)
+KCOV_WITH_ENV=env -i COVERAGE_WRAPPER="${KCOV} ${COV_DIR}-forks $(CURDIR)/test/coverage_wrapper.sh" SHUNIT_PREFIX="${SHUNIT_PREFIX}" MISSPELL_FIXER_GREP="${MISSPELL_FIXER_GREP}" ${KCOV}
 test_with_coverage:
 	${KCOV_WITH_ENV} ${COV_DIR}-main test/tests.sh &&\
 	${KCOV_WITH_ENV} --coveralls-id=${TRAVIS_JOB_ID} --merge ${COV_DIR} ${COV_DIR}-main ${COV_DIR}-forks
@@ -45,7 +47,7 @@ test:
 	SHUNIT_PREFIX="${SHUNIT_PREFIX}" /bin/bash -c 'source test/tests.sh'
 
 test_self:
-	env -i SHUNIT_PREFIX="${SHUNIT_PREFIX}" test/self-spelling-test.sh
+	env -i SHUNIT_PREFIX="${SHUNIT_PREFIX}" MISSPELL_FIXER_GREP="${MISSPELL_FIXER_GREP}" test/self-spelling-test.sh
 
 prepare_environment:
 	sudo apt-get update -qq
