@@ -66,7 +66,7 @@ The grep itself is chosen in this order: `ugrep`, `ggrep`, `grep`. The `MISSPELL
 * `-G` Respect `.gitignore` files (requires `git` command in PATH). This feature is experimental.
 * `-N` Enable filename pattern filtering. Example: `-N '*.cpp' -N '*.h'` processes only C++ source files.
 * `-i` Include version control system directories (process `.git`, `.svn`, `.hg`, `CVS` directories).
-* `-b` Process binary and generated files (do not ignore `*.gif`, `*.jpg`, `*.jpeg`, `*.png`, `*.zip`, `*.svg`, `*.tiff`, `*.gz`, `*.bz2`, `*.xz`, `*.rar`, `*.po`, `*.pdf`, `*.woff`, `yarn.lock`, `package-lock.json`, `composer.lock`, `*.mo`, `*.mov`, `*.mp4`, `*.jar`, `*.class`, `*.pyc`, `*.o`, `*.a`, `*.so`, `*.so.*`, `*.dylib`, `*.dll`, `*.exe`).
+* `-b` Process binary and generated files (do not ignore `*.gif`, `*.jpg`, `*.jpeg`, `*.png`, `*.zip`, `*.svg`, `*.tiff`, `*.gz`, `*.bz2`, `*.xz`, `*.rar`, `*.po`, `*.pdf`, `*.woff`, `yarn.lock`, `package-lock.json`, `composer.lock`, `*.mo`, `*.mov`, `*.mp4`, `*.jar`, `*.class`, `*.pyc`, `*.o`, `*.a`, `*.so`, `*.so.1` (with any version number), `*.dylib`, `*.dll`, `*.exe`).
 * `-m` Disable file size filtering. Default behavior ignores files larger than 1MB (typically CSV files, minified JavaScript, etc.).
 
 Files and directories with a newline character in their name are always skipped, with a warning naming them.

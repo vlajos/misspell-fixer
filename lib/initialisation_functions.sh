@@ -76,7 +76,7 @@ function initialise_variables {
         -o -iname *.o\
         -o -iname *.a\
         -o -iname *.so\
-        -o -iname *.so.*\
+        -o -iname *.so.[0-9]*\
         -o -iname *.dylib\
         -o -iname *.dll\
         -o -iname *.exe\
@@ -328,7 +328,10 @@ function process_command_arguments {
         -o -iname "${opt_whitelist_filename##*/}"
         -o -iname "${opt_whitelist_filename##*/}.lines"
         -o -iname '*.BAK'
-        $cmd_part_ignore_scm $cmd_part_ignore_bin
+        $cmd_part_ignore_scm
+        # The names of the binary files are the names of files: a
+        # directory with such a name is not skipped.
+        -o '(' -type f '(' -false $cmd_part_ignore_bin ')' ')'
         ')' -prune -o
     )
     warning "Target directories: ${directories[*]}"

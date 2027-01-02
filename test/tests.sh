@@ -1093,6 +1093,27 @@ testFailingFindIsReported(){
     assertTrue 'The listed files were not fixed.' $?
 }
 
+# The names of the binary files were used for the directories too (a
+# directory named proj.a was skipped with everything in it), and a text
+# file with .so. in its name was taken as a versioned library.
+testBinaryNamesAreForFilesOnly(){
+    mkdir -p $TEMP/names/proj.a $TEMP/names/build.o
+    cd $TEMP/names
+    printf 'succ''esful\n' >proj.a/1.txt
+    printf 'succ''esful\n' >build.o/2.txt
+    printf 'succ''esful\n' >notes.so.txt
+    printf 'succ''esful\n' >libsome.so.1
+    printf 'succ''esful\n' >libsome.so.1.2.3
+    printf 'succ''esful\n' >some.a
+    runAndCountIterations -rn . 2>/dev/null
+    assertSame 'Not fixed in one iteration.' '0 1' "$RUN_RESULT"
+    assertSame 'The text files were not fixed, or a binary one was.'\
+        'libsome.so.1 libsome.so.1.2.3 some.a'\
+        "$(grep -rl 'succ''esful' .|sed -e 's/^\.\///'|sort|tr '\n' ' '|sed -e 's/ $//')"
+    cd -
+    rm -r $TEMP/names
+}
+
 # Only the first 200 bytes of the text of a line are saved, and those
 # are what count later. The cut was made in the middle of a UTF-8
 # character too, which left a broken character in the ignore file.
@@ -1962,6 +1983,7 @@ suite(){
     suite_addTest testFileNameOfAnotherEncoding
     suite_addTest testParallelSearchKeepsTheMatches
     suite_addTest testLocaleDoesNotChangeTheWords
+    suite_addTest testBinaryNamesAreForFilesOnly
     suite_addTest testLongIgnoredLines
     suite_addTest testIgnoredLinesWithWindowsLineEnds
     suite_addTest testSavingAfterALineWithoutNewline
