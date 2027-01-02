@@ -5,6 +5,17 @@ function prepare_rules_for_prefiltering {
         'bin/sed'\
         $enabled_rules\
         >"$tmpfile.prepared.sed.all_rules"
+    # The rules by the text which the search reports for them: the key
+    # of the rule without its boundaries. A rule is looked up by this
+    # whole text, never by a part of it.
+    awk '{
+        key = $0
+        sub(/^s\//, "", key)
+        sub(/\/.*/, "", key)
+        gsub(/\\[bB]/, "", key)
+        print key "\t" $0
+    }' "$tmpfile.prepared.sed.all_rules"|\
+        rules_for_this_sed >"$tmpfile.prepared.rules_by_key"
     # The rule keys: the text between "s/" and the next "/".
     sed\
         -e 's/^s\///'\
@@ -452,25 +463,29 @@ function process_matches_with_their_lines {
 }
 
 # The rules as the sed of this machine reads them. (See the check of the
-# word boundaries.) A key has \b only as its start or as its end, and it
-# can have \B as its end: no character of a word follows it. That sed
-# has nothing for \B, so such a rule becomes two rules there: one for
-# another character after the typo (that is kept), and one for the end
-# of the line.
+# word boundaries.) The lines are "text of the match<TAB>rule". The key
+# of a rule has \b only as its start or as its end, and it can have \B
+# as its end: no character of a word follows it. That sed has nothing
+# for \B, so such a rule becomes two rules there: one for another
+# character after the typo (that is kept), and one for the end of the
+# line.
 function rules_for_this_sed {
     if [[ $sed_word_boundaries = bsd ]]; then
         awk '{
-            sub(/^s\/\\b/, "s/[[:<:]]")
-            if (match($0, /\\B\//)) {
-                typo = substr($0, 1, RSTART - 1)
-                fix = substr($0, RSTART + RLENGTH)
+            tab = index($0, "\t")
+            match_text = substr($0, 1, tab)
+            rule = substr($0, tab + 1)
+            sub(/^s\/\\b/, "s/[[:<:]]", rule)
+            if (match(rule, /\\B\//)) {
+                typo = substr(rule, 1, RSTART - 1)
+                fix = substr(rule, RSTART + RLENGTH)
                 sub(/\/g$/, "", fix)
-                print typo "\\([^[:alnum:]_]\\)/" fix "\\1/g"
-                print typo "$/" fix "/"
+                print match_text typo "\\([^[:alnum:]_]\\)/" fix "\\1/g"
+                print match_text typo "$/" fix "/"
                 next
             }
-            sub(/\\b\//, "[[:>:]]/")
-            print
+            sub(/\\b\//, "[[:>:]]/", rule)
+            print match_text rule
         }'
     else
         cat
@@ -483,15 +498,24 @@ function iterate_through_prefiltered_files {
 
     # A match is "filename:line:pattern". The file name can have colons
     # in it, so the line and the pattern are taken from the end.
-    "$GREP"\
-        --text\
-        -f <(\
-            sed\
-            -e 's/^.*:[0-9][0-9]*://'\
-            "$iteration_tmp_file.matches.all"
-            )\
-        "$tmpfile.prepared.sed.all_rules"|\
-    rules_for_this_sed >"$iteration_tmp_file.sed.matched_rules"
+    # The rules of these patterns, as "pattern<TAB>rule":
+    sed\
+        -e 's/^.*:[0-9][0-9]*://'\
+        "$iteration_tmp_file.matches.all"|\
+    MISSPELL_FIXER_RULES=$tmpfile.prepared.rules_by_key\
+    LC_ALL=C awk '
+        {
+            matched[$0] = 1
+        }
+        END {
+            rules = ENVIRON["MISSPELL_FIXER_RULES"]
+            while ((getline line < rules) > 0) {
+                if (substr(line, 1, index(line, "\t") - 1) in matched) {
+                    print line
+                }
+            }
+        }
+    ' >"$iteration_tmp_file.sed.matched_rules"
     warning "Iteration $iteration: processing."
     sed\
         -e 's/:[0-9][0-9]*:[^:]*$//'\
@@ -621,27 +645,51 @@ function apply_rules_on_one_file {
         fi
     fi
 
-    local match
-    local line
-    local pattern
     "${sed[@]}" -f <(
-        # The matches of this file: "filename:line:pattern". The file
-        # name is not a pattern here, it has to be there as it is.
-        "$GREP" --text -F -e "$filename:" "$all_matches"|\
-        while IFS= read -r match; do
-            if [[ $match != "$filename":* ]]; then
-                continue
-            fi
-            match=${match#"$filename":}
-            line=${match%%:*}
-            pattern=${match#*:}
-            if [[ ! $line =~ ^[0-9]+$ || $pattern = *:* ]]; then
-                # a match of another file, which has this name as the
-                # start of its own name
-                continue
-            fi
-            "$GREP" --text -e "$pattern" "$sed_rules_matched"|sed "s/^/$line/"
-        done
+        # The matches of this file ("filename:line:pattern") give the
+        # script: the rules of each pattern for its line. The file name
+        # is not a pattern here, it has to be there as it is. A rule is
+        # the one of a pattern when that is its whole key: the rule of a
+        # longer typo with this one in it is another rule. (It fixed
+        # typos which were ignored.)
+        MISSPELL_FIXER_FILE=$filename\
+        MISSPELL_FIXER_MATCHES=$all_matches\
+        MISSPELL_FIXER_RULES=$sed_rules_matched\
+        LC_ALL=C awk 'BEGIN {
+            prefix = ENVIRON["MISSPELL_FIXER_FILE"] ":"
+            matches = ENVIRON["MISSPELL_FIXER_MATCHES"]
+            rules = ENVIRON["MISSPELL_FIXER_RULES"]
+            while ((getline line < rules) > 0) {
+                tab = index(line, "\t")
+                pattern = substr(line, 1, tab - 1)
+                rule = substr(line, tab + 1)
+                if (pattern in rules_of) {
+                    rules_of[pattern] = rules_of[pattern] "\n" rule
+                } else {
+                    rules_of[pattern] = rule
+                }
+            }
+            while ((getline line < matches) > 0) {
+                if (substr(line, 1, length(prefix)) != prefix) {
+                    continue
+                }
+                rest = substr(line, length(prefix) + 1)
+                colon = index(rest, ":")
+                number = substr(rest, 1, colon - 1)
+                pattern = substr(rest, colon + 1)
+                if (number !~ /^[0-9]+$/ || index(pattern, ":") > 0) {
+                    # a match of another file, which has this name as
+                    # the start of its own name
+                    continue
+                }
+                if (pattern in rules_of) {
+                    count = split(rules_of[pattern], list, "\n")
+                    for (i = 1; i <= count; i++) {
+                        print number list[i]
+                    }
+                }
+            }
+        }'
     ) "$filename"
 }
 export -f apply_rules_on_one_file

@@ -1093,6 +1093,23 @@ testFailingFindIsReported(){
     assertTrue 'The listed files were not fixed.' $?
 }
 
+# The rules of a match were looked up by its text as a part of the rule,
+# so the rules of the longer typos with this one in them were used too:
+# an ignored typo was fixed when a typo which is a part of it was in the
+# same line. Now a rule belongs to a match when that is its whole key.
+testIgnoredTypoWithAnotherTypoInIt(){
+    printf 'qou''te unqou''tes\n' >$TEMP/work/1.txt
+    printf 'work/1.txt\tunqou''tes\tqou''te unqou''tes\n'\
+        >$TEMP/.misspell-fixer.ignore.lines
+    cd $TEMP
+    runAndCountIterations -rnD work/1.txt 2>/dev/null
+    cd -
+    assertSame 'Not fixed in one iteration.' '0 1' "$RUN_RESULT"
+    assertSame 'The ignored typo was fixed.'\
+        'quote unqou''tes' "$(cat $TEMP/work/1.txt)"
+    rm $TEMP/.misspell-fixer.ignore.lines $TEMP/work/1.txt
+}
+
 # A pattern of the ignore file which the grep does not accept: the
 # filtering failed, its empty output was taken as the list of the matches,
 # so the run ended as if there were no typos. Now it is refused at the
@@ -1782,6 +1799,7 @@ suite(){
     suite_addTest testFileNameOfAnotherEncoding
     suite_addTest testParallelSearchKeepsTheMatches
     suite_addTest testLocaleDoesNotChangeTheWords
+    suite_addTest testIgnoredTypoWithAnotherTypoInIt
     suite_addTest testWrongPatternInTheIgnoreFile
     suite_addTest testFailingSearchIsReported
     suite_addTest testParallelismHasToBeANumber
