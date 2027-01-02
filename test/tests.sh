@@ -1093,6 +1093,38 @@ testFailingFindIsReported(){
     assertTrue 'The listed files were not fixed.' $?
 }
 
+# A file name which is not valid UTF-8 (a Latin-1 one for example): an
+# ugrep read the list of the matches as a binary file because of it, so
+# the run fixed nothing at all, and said that everything was fine.
+testFileNameOfAnotherEncoding(){
+    local odd
+    odd=$(printf 'caf\351.txt')
+    mkdir $TEMP/odd
+    if ! printf 'succ''esful\n' 2>/dev/null >"$TEMP/odd/$odd"; then
+        echo 'Such a file name is not accepted here so we do not test it.'
+        rmdir $TEMP/odd
+        return
+    fi
+    printf 'succ''esful\n' >$TEMP/odd/a.txt
+    printf 'succ''esful\n' >$TEMP/odd/b.txt
+    # with the ignore files in use too
+    printf '^odd/nothing\n' >$TEMP/.misspell-fixer.ignore
+    printf 'odd/b.txt\tsucc''esful\tsucc''esful\n'\
+        >$TEMP/.misspell-fixer.ignore.lines
+    cd $TEMP
+    runAndCountIterations -rn odd 2>/dev/null
+    cd -
+    assertSame 'Not fixed in one iteration.' '0 1' "$RUN_RESULT"
+    assertSame 'The file with the odd name was not fixed.'\
+        'successful' "$(cat "$TEMP/odd/$odd")"
+    assertSame 'The other file was not fixed.'\
+        'successful' "$(cat $TEMP/odd/a.txt)"
+    assertSame 'The ignored typo was fixed.'\
+        'succ''esful' "$(cat $TEMP/odd/b.txt)"
+    rm -r $TEMP/odd $TEMP/.misspell-fixer.ignore
+    rm $TEMP/.misspell-fixer.ignore.lines
+}
+
 # A name with a newline in it was read as two names: the file was not
 # found, and the file named as the second part was processed in its
 # place, even when it was not among the targets.
@@ -1620,6 +1652,7 @@ suite(){
     suite_addTest testFailingSedKeepsTheFile
     suite_addTest testFailingFindIsReported
     suite_addTest testNewlineInFileNames
+    suite_addTest testFileNameOfAnotherEncoding
     suite_addTest testWordsAtTheEndsOfTheFilesNarrowed
     suite_addTest testPatternsWithPunctuationNarrowed
     suite_addTest testWordsOfTheResolvedContradictions

@@ -184,6 +184,10 @@ function narrow_rules_to_vocabulary {
         LC_ALL=C sort -u >"$narrow_tmp.one_sided.tokens"
 }
 
+# The lists of the files and of the matches are text for every grep
+# here (-a): a file name does not have to be valid in the encoding which
+# the grep expects. Without that one such name made the whole list a
+# "binary file", and nothing was fixed.
 function execute_prefiltering {
     local file_lister_function=$1
     local iteration_tmp_file=$2
@@ -194,7 +198,7 @@ function execute_prefiltering {
 
     "$file_lister_function"\
         "$previously_matched_files"|\
-        grep -Fvx -f "$tmpfile.git.ignore"|\
+        grep -a -Fvx -f "$tmpfile.git.ignore"|\
         tr '\n' '\0' >"$file_list"
     if [[ ${PIPESTATUS[0]} != 0 ]]; then
         # (A missing or an unreadable target for example. The files which
@@ -244,7 +248,7 @@ function execute_prefiltering {
     LC_ALL=C sort\
         -u\
         |\
-    "$GREP" ':' \
+    "$GREP" -a ':' \
         >"$iteration_tmp_file.matches.all"
     rm -f\
         "$iteration_tmp_file.part.1"\
@@ -267,6 +271,7 @@ function apply_whitelist_on_prefiltered_list {
         warning "Skipping whitelisted entries based"\
             "on $opt_whitelist_filename."
         "$GREP"\
+            -a\
             -v\
             -f "$opt_whitelist_filename"\
             "$matches"\
@@ -277,7 +282,8 @@ function apply_whitelist_on_prefiltered_list {
         # The matches which an earlier iteration ignored by their lines.
         # Fixing another typo of such a line changes its text, so it
         # would not be recognised anymore, but its number is the same.
-        "$GREP" -Fxv -f "$ignored" "$matches" >"$matches.only_non_whitelisted"
+        "$GREP" -a -Fxv -f "$ignored" "$matches"\
+            >"$matches.only_non_whitelisted"
         mv "$matches.only_non_whitelisted" "$matches"
     fi
     if [[ -s "$opt_ignored_lines_filename" ]]; then
