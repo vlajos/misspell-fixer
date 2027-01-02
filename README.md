@@ -120,8 +120,9 @@ Manual editing of the ignore files can work around this limitation.
 
 * `0` Success: no typos were found, or a real run (`-r`) fixed every typo it found. Also after displaying the help and after saving the whitelist file
 * `1` Typos were found by a run without `-r`, or some typos remained after a real run
-* `100+` Errors (invalid, missing, or conflicting options; no temporary directory; the named grep is not available)
+* `100+` Errors (invalid, missing, or conflicting options and arguments; no temporary directory; the named grep is not available)
 * `108` Not every target file could be listed (a missing or an unreadable target for example). The files which were listed are still processed
+* `109` Not every target file could be searched (an unreadable file, or a failing grep for example). What was found is still processed
 
 ### Usage Examples
 

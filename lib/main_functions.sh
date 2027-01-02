@@ -130,34 +130,39 @@ function prefilter_progress_dots {
 # blocks and not whole lines, so the records of one grep were cut by the
 # records of another one, and the files of the cut records were not
 # fixed. Each of them writes into a file of its own.
+# A grep ends with 1 when it found nothing: that is fine. It failed when
+# it ends with 2 or more, or when it has an error message: an ugrep ends
+# with 0 when it could not read a file, but found something in another
+# one. That, and a failing xargs, is the return code here.
 function grep_file_list {
     local file_list=$1
     shift
-    if [[ -z $cmd_part_parallelism ]]; then
-        xargs\
-            <"$file_list"\
-            -0\
-            -n 100\
-            "$GREP"\
-                "${grep_match_options[@]}"\
-                "$@"
-        return
-    fi
-    local outputs
-    outputs=$(mktemp -d "$tmpfile.grep.XXXXXX")
+    local status=0
+    local work
+    work=$(mktemp -d "$tmpfile.grep.XXXXXX")
     # (A process id can be used again, but not by two greps running at
-    # the same time, so the output is appended.)
+    # the same time, so the outputs are appended.)
     xargs\
         <"$file_list"\
         -0\
         $cmd_part_parallelism\
         -n 100\
-        bash -c 'outputs=$1; shift; "$@" >>"$outputs/$$"' _ "$outputs"\
+        bash -c 'work=$1
+            shift
+            "$@" >>"$work/output.$$" 2>>"$work/errors.$$"
+            [[ $? -lt 2 ]]'\
+            _ "$work"\
             "$GREP"\
                 "${grep_match_options[@]}"\
                 "$@"
-    find "$outputs" -type f -exec cat {} +
-    rm -rf "$outputs"
+    status=$?
+    find "$work" -type f -name 'output.*' -exec cat {} +
+    if [[ -n $(find "$work" -type f -name 'errors.*' -size +0) ]]; then
+        find "$work" -type f -name 'errors.*' -exec cat {} + >&2
+        status=1
+    fi
+    rm -rf "$work"
+    return $status
 }
 
 function narrow_rules_to_vocabulary {
@@ -239,29 +244,53 @@ function execute_prefiltering {
         patterns_word_limited=$narrow_tmp.word_limited
     fi
 
+    # The searches run at the same time. A failing one is not the same
+    # as one which found nothing, so their return codes are collected.
+    local searches=()
+    local search
     if [[ -s $patterns ]]; then
         grep_file_list "$file_list" -F -f "$patterns"\
             >"$iteration_tmp_file.part.1" &
+        searches+=($!)
     fi
     if [[ -s $patterns_word_limited ]]; then
         grep_file_list "$file_list" -F -w -f "$patterns_word_limited"\
             >"$iteration_tmp_file.part.2" &
+        searches+=($!)
     fi
     if [[ $narrow = 1 ]]; then
         if [[ -s $narrow_tmp.one_sided.tokens ]]; then
             # find the words, then report them under the key of their rule.
-            grep_file_list "$file_list" -F -w -f "$narrow_tmp.one_sided.tokens"|\
+            (
+                set -o pipefail
+                grep_file_list "$file_list"\
+                    -F -w -f "$narrow_tmp.one_sided.tokens"|\
                 sed -e "s/^\(.*:[0-9][0-9]*\):\([^:]*\)$/\2${tab}\1/"|\
                 LC_ALL=C sort|\
                 LC_ALL=C join -t "$tab" - "$narrow_tmp.one_sided.map"|\
                 sed -e "s/^[^${tab}]*${tab}\(.*\)${tab}\([^${tab}]*\)$/\1:\2/"\
-                >"$iteration_tmp_file.part.3" &
+                >"$iteration_tmp_file.part.3"
+            ) &
+            searches+=($!)
         fi
     elif [[ -s $tmpfile.prepared.grep.patterns.one_sided ]]; then
-        grep_file_list "$file_list" -E -f "$tmpfile.prepared.grep.patterns.one_sided"\
+        grep_file_list "$file_list"\
+            -E -f "$tmpfile.prepared.grep.patterns.one_sided"\
             >"$iteration_tmp_file.part.3" &
+        searches+=($!)
     fi
-    wait
+    local failed=0
+    for search in "${searches[@]}"; do
+        if ! wait "$search"; then
+            failed=1
+        fi
+    done
+    if [[ $failed = 1 ]]; then
+        # (The matches which were found are still processed.)
+        warning "!! The search failed for a part of the files (see the"\
+            "message above), so not every file was checked."
+        search_failed=1
+    fi
     cat\
         "$iteration_tmp_file.part.1"\
         "$iteration_tmp_file.part.2"\

@@ -57,6 +57,10 @@ then
     then
         retval=108
     fi
+    if [[ $search_failed = 1 ]]
+    then
+        retval=109
+    fi
     if [[ $opt_debug = 1 ]]
     then
         set +x

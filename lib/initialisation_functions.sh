@@ -30,6 +30,7 @@ function initialise_variables {
     export opt_dots=0
     export bash_arg=''
     file_listing_failed=0
+    search_failed=0
     help_shown=0
 
     export opt_gitignore=0
@@ -261,6 +262,10 @@ function process_command_arguments {
                 opt_name_filter=("${opt_name_filter[@]}" -name "$OPTARG")
             ;;
             P)
+                if [[ ! $OPTARG =~ ^[0-9]+$ ]]; then
+                    warning "Option -P requires a number: $OPTARG"
+                    return 101
+                fi
                 warning "-P Enable parallelism: $OPTARG"
                 cmd_part_parallelism="-P $OPTARG"
             ;;

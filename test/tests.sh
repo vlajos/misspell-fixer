@@ -1093,6 +1093,45 @@ testFailingFindIsReported(){
     assertTrue 'The listed files were not fixed.' $?
 }
 
+# A failing search was taken as a search which found nothing: a real run
+# ended with 0 while a file was not even read. Now the files which can
+# be read are fixed, and the exit code tells about the others.
+testFailingSearchIsReported(){
+    local narrow
+    printf 'succ''esful\n' >$TEMP/work/unreadable.txt
+    chmod a-r $TEMP/work/unreadable.txt
+    if [[ -r $TEMP/work/unreadable.txt ]]; then
+        echo 'Every file can be read here (root?) so we do not test this.'
+        rm $TEMP/work/unreadable.txt
+        return
+    fi
+    for narrow in 0 1; do
+        printf 'succ''esful\n' >$TEMP/work/1.txt
+        cd $TEMP
+        TMP=$(MISSPELL_FIXER_NARROW=$narrow $RUN -rn work 2>&1)
+        assertSame "The failing search is not in the exit code ($narrow)."\
+            109 $?
+        cd -
+        echo "$TMP"|grep -q 'The search failed for a part of the files'
+        assertTrue "The failing search was not told ($narrow): $TMP" $?
+        assertSame "The file which can be read was not fixed ($narrow)."\
+            'successful' "$(cat $TEMP/work/1.txt)"
+    done
+    chmod u+rw $TEMP/work/unreadable.txt
+    rm $TEMP/work/unreadable.txt $TEMP/work/1.txt
+}
+
+# -P takes a number. Anything else made xargs fail, which was taken as
+# nothing found.
+testParallelismHasToBeANumber(){
+    cd $TEMP
+    TMP=$($RUN -rn -P x work 2>&1)
+    assertSame 'A -P which is not a number was accepted.' 101 $?
+    cd -
+    echo "$TMP"|grep -q 'Option -P requires a number: x'
+    assertTrue "The wrong -P was not told: $TMP" $?
+}
+
 # With a UTF-8 locale in LC_ALL the grep took a letter of another
 # alphabet as a part of the word, the collecting of the words for the
 # narrowing did not: the narrowed rules missed the typo next to such a
@@ -1718,6 +1757,8 @@ suite(){
     suite_addTest testFileNameOfAnotherEncoding
     suite_addTest testParallelSearchKeepsTheMatches
     suite_addTest testLocaleDoesNotChangeTheWords
+    suite_addTest testFailingSearchIsReported
+    suite_addTest testParallelismHasToBeANumber
     suite_addTest testWordsAtTheEndsOfTheFilesNarrowed
     suite_addTest testPatternsWithPunctuationNarrowed
     suite_addTest testWordsOfTheResolvedContradictions
