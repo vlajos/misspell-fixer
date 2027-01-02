@@ -388,6 +388,8 @@ function process_matches_with_their_lines {
             limit = 200
             if (entries != "") {
                 while ((getline entry < entries) > 0) {
+                    # (the file may have the line ends of Windows)
+                    sub(/\r$/, "", entry)
                     known[entry] = 1
                 }
                 close(entries)

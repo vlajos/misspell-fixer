@@ -1093,6 +1093,19 @@ testFailingFindIsReported(){
     assertTrue 'The listed files were not fixed.' $?
 }
 
+# A file of the ignored lines with the line ends of Windows (git can
+# check it out like that): none of its entries matched.
+testIgnoredLinesWithWindowsLineEnds(){
+    printf 'succ''esful\n' >$TEMP/work/1.txt
+    printf 'work/1.txt\tsucc''esful\tsucc''esful\r\n'\
+        >$TEMP/.misspell-fixer.ignore.lines
+    cd $TEMP
+    runAndCountIterations -rn work/1.txt 2>/dev/null
+    cd -
+    assertSame 'The entry did not match.' '0 0' "$RUN_RESULT"
+    rm $TEMP/.misspell-fixer.ignore.lines $TEMP/work/1.txt
+}
+
 # A file of the ignored lines which has no newline at its end (it was
 # edited by hand): the first new entry of -W was written after the last
 # line, as its rest, so both of them were lost.
@@ -1907,6 +1920,7 @@ suite(){
     suite_addTest testFileNameOfAnotherEncoding
     suite_addTest testParallelSearchKeepsTheMatches
     suite_addTest testLocaleDoesNotChangeTheWords
+    suite_addTest testIgnoredLinesWithWindowsLineEnds
     suite_addTest testSavingAfterALineWithoutNewline
     suite_addTest testSavingIntoAMissingDirectoryFails
     suite_addTest testFailingMoveKeepsTheFile
