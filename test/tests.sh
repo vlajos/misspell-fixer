@@ -523,6 +523,63 @@ testGitIgnoreRespected(){
     rm -rf $TEMP/work/.git/ $TEMP/work/.gitignore $TEMP/work/0.txt $TEMP/work/1.txt
 }
 
+# The example pre-commit hook: it refuses the commit of a typo and shows
+# the fix, it checks the staged version of a file and not the one of the
+# working directory, and it accepts the typos saved into the ignore file.
+testPreCommitHookExample(){
+    local repo=$TEMP/hook
+    local commit='git -c user.name=Test -c user.email=test@example.invalid'
+    commit+=' -c commit.gpgsign=false -c core.hooksPath=.git/hooks commit -q'
+    # The hook runs the tool as a program of its own. The coverage
+    # wrapper would take the shown fixes away from it.
+    local coverage_wrapper=$COVERAGE_WRAPPER
+    unset COVERAGE_WRAPPER
+    export MISSPELL_FIXER=$PWD/misspell-fixer
+    mkdir $repo
+    git init -q $repo
+    cp doc/pre-commit.example $repo/.git/hooks/pre-commit
+    chmod +x $repo/.git/hooks/pre-commit
+    cd $repo
+
+    printf 'succ''esful\n' >typo.txt
+    echo fine >fine.txt
+    git add typo.txt fine.txt
+    TMP=$($commit -m first 2>&1)
+    assertFalse 'The commit of a typo was accepted.' $?
+    echo "$TMP"|grep -q '^+successful$'
+    assertTrue "The fix was not shown: $TMP" $?
+    assertSame 'The hook changed the file.' 'succ''esful' "$(cat typo.txt)"
+    assertSame 'The hook left something in the repository.'\
+        'fine.txt typo.txt' "$(ls|tr '\n' ' '|sed -e 's/ $//')"
+
+    # the staged version is fine, the one of the working directory is not
+    echo successful >typo.txt
+    git add typo.txt
+    printf 'succ''esful\n' >typo.txt
+    TMP=$($commit -m first 2>&1)
+    assertTrue "The fixed staged version was refused: $TMP" $?
+
+    # the typo is staged again, then it is saved into the ignore file
+    git add typo.txt
+    $commit -m second >/dev/null 2>&1
+    assertFalse 'The commit of the typo staged again was accepted.' $?
+    "$MISSPELL_FIXER" -W . >/dev/null 2>&1
+    TMP=$($commit -m second 2>&1)
+    assertTrue "The ignored typo was refused: $TMP" $?
+
+    # a commit which adds nothing to check
+    git rm -q --cached fine.txt
+    TMP=$($commit -m third 2>&1)
+    assertTrue "The commit of a removal was refused: $TMP" $?
+
+    cd -
+    unset MISSPELL_FIXER
+    if [[ -n $coverage_wrapper ]]; then
+        export COVERAGE_WRAPPER=$coverage_wrapper
+    fi
+    rm -rf $repo
+}
+
 # Two ignored files and a not ignored one in a repository at work/.
 # The arguments are the directory to start from and the targets.
 gitIgnoreRespectedWithTargets(){
@@ -1594,6 +1651,7 @@ suite(){
     fi
     if command -v git >/dev/null 2>/dev/null
     then
+        suite_addTest testPreCommitHookExample
         suite_addTest testGitIgnoreNotRespected
         suite_addTest testGitIgnoreRespected
         suite_addTest testGitIgnoreRespectedForMoreFiles

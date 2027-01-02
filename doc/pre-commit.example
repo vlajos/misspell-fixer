@@ -1,0 +1,90 @@
+#!/usr/bin/env bash
+# An example pre-commit hook for git: it stops the commit when
+# misspell-fixer finds typos in the files which are about to be committed.
+#
+# To install it, copy it into the repository as .git/hooks/pre-commit, and
+# make it executable:
+#
+#     cp pre-commit.example .git/hooks/pre-commit
+#     chmod +x .git/hooks/pre-commit
+#
+# It checks the staged versions of the added and of the changed files (not
+# the ones of the working directory), it shows the fixes, and it never
+# changes anything.
+#
+# Its settings are environment variables:
+#
+#     MISSPELL_FIXER          the command to run (default: misspell-fixer)
+#     MISSPELL_FIXER_OPTIONS  its options, the rule sets for example: -RVD
+#                             (Not -r: the hook only checks.)
+#
+# A reported typo which is fine as it is can be saved into the ignore
+# file. Run this in the top directory of the repository, with the options
+# of the hook:
+#
+#     misspell-fixer -W .
+#
+# "git commit --no-verify" skips the hook.
+
+misspell_fixer=${MISSPELL_FIXER:-misspell-fixer}
+options=${MISSPELL_FIXER_OPTIONS:-}
+
+top=$(git rev-parse --show-toplevel) || exit 1
+cd "$top" || exit 1
+
+if git diff --cached --quiet --diff-filter=ACMR; then
+    # nothing to check
+    exit 0
+fi
+
+work=$(mktemp -d "${TMPDIR:-/tmp}/misspell-fixer-hook.XXXXXX") || exit 1
+trap 'rm -rf "$work"' EXIT
+mkdir "$work/files"
+
+# The staged versions of the files, in a directory of their own.
+git diff --cached --name-only --diff-filter=ACMR -z|\
+    git checkout-index --prefix="$work/files/" -z --stdin || exit 1
+
+# The ignore files of the working directory, so "misspell-fixer -W ."
+# works without staging them.
+for ignore in\
+    .misspell-fixer.ignore\
+    .misspell-fixer.ignore.lines\
+    .github/.misspell-fixer.ignore\
+    .github/.misspell-fixer.ignore.lines
+do
+    if [[ -f $ignore ]]; then
+        if [[ $ignore = .github/* ]]; then
+            mkdir -p "$work/files/.github"
+        fi
+        cp "$ignore" "$work/files/$ignore"
+    fi
+done
+
+cd "$work/files" || exit 1
+# (The options are split into words on purpose.)
+# shellcheck disable=SC2086
+"$misspell_fixer" -s $options . >"$work/fixes" 2>"$work/messages"
+result=$?
+
+if [[ $result = 0 ]]; then
+    exit 0
+fi
+if [[ $result = 1 ]]; then
+    {
+        echo 'misspell-fixer found typos in the files to be committed:'
+        echo
+        cat "$work/fixes"
+        echo
+        echo 'Fix them and stage the files again. A typo which is fine as'
+        echo 'it is can be saved into the ignore file with'
+        echo "\"misspell-fixer -W ${options:+$options }.\" in $top"
+        echo '"git commit --no-verify" skips this check.'
+    } >&2
+    exit 1
+fi
+{
+    cat "$work/messages"
+    echo "misspell-fixer failed with exit code $result."
+} >&2
+exit "$result"

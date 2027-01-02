@@ -227,6 +227,18 @@ $ docker build \. \-t misspell\-fixer
 .IP "" 0
 .SS "GitHub Actions Integration"
 A GitHub Action \fIhttps://github\.com/sobolevn/misspell\-fixer\-action\fR is available for integrating Misspell Fixer into CI/CD workflows\. The action supports automatic pull request creation with proposed fixes\.
+.SS "Git Pre\-commit Hook"
+\fIdoc/pre\-commit\.example\fR is an example hook which stops a commit when the files to be committed have typos in them\. To use it in a repository, copy it there as \fB\.git/hooks/pre\-commit\fR and make it executable:
+.IP "" 4
+.nf
+$ cp doc/pre\-commit\.example /path/to/repository/\.git/hooks/pre\-commit
+$ chmod +x /path/to/repository/\.git/hooks/pre\-commit
+.fi
+.IP "" 0
+.P
+The hook checks the staged versions of the added and of the changed files, shows the fixes Misspell Fixer would make, and never changes anything\. The \fBMISSPELL_FIXER_OPTIONS\fR environment variable gives it options (the rule sets for example: \fB\-RVD\fR), and \fBMISSPELL_FIXER\fR names the command when \fBmisspell\-fixer\fR is not in the \fBPATH\fR\.
+.P
+A reported typo which is fine as it is can be saved into the ignore file: run \fBmisspell\-fixer \-W \.\fR in the top directory of the repository, with the options of the hook\. \fBgit commit \-\-no\-verify\fR skips the hook\.
 .SS "Dependencies"
 Misspell Fixer is implemented as a bash script that coordinates between established Unix utilities (mainly \fBgrep\fR and \fBsed\fR\. The core functionality leverages \fBgrep\fR's \fB\-F\fR flag for efficient parallel pattern matching using the Aho–Corasick algorithm \fIhttps://en\.wikipedia\.org/wiki/Aho%E2%80%93Corasick_algorithm\fR, combined with \fBsed\fR's targeted line modifications\. Proper \fB\-w\fR (whole word) support requires grep version 2\.28 or later\.
 .IP "\[ci]" 4

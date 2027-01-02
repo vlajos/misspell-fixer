@@ -209,6 +209,21 @@ To build the container locally:
 A [GitHub Action](https://github.com/sobolevn/misspell-fixer-action) is available for integrating Misspell Fixer into CI/CD workflows.
 The action supports automatic pull request creation with proposed fixes.
 
+### Git Pre-commit Hook
+
+[doc/pre-commit.example](doc/pre-commit.example) is an example hook which stops a commit when the files to be committed have typos in them.
+To use it in a repository, copy it there as `.git/hooks/pre-commit` and make it executable:
+
+    $ cp doc/pre-commit.example /path/to/repository/.git/hooks/pre-commit
+    $ chmod +x /path/to/repository/.git/hooks/pre-commit
+
+The hook checks the staged versions of the added and of the changed files, shows the fixes Misspell Fixer would make, and never changes anything.
+The `MISSPELL_FIXER_OPTIONS` environment variable gives it options (the rule sets for example: `-RVD`),
+and `MISSPELL_FIXER` names the command when `misspell-fixer` is not in the `PATH`.
+
+A reported typo which is fine as it is can be saved into the ignore file: run `misspell-fixer -W .` in the top directory of the repository, with the options of the hook.
+`git commit --no-verify` skips the hook.
+
 ### Dependencies
 
 Misspell Fixer is implemented as a bash script that coordinates between established Unix utilities (mainly `grep` and `sed`.
