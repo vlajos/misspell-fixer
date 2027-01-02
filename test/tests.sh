@@ -1093,6 +1093,31 @@ testFailingFindIsReported(){
     assertTrue 'The listed files were not fixed.' $?
 }
 
+# An ignore file given with a directory (-w conf/ignore): the real run
+# did not skip it, so it fixed the saved typos in the ignore file
+# itself, and the next run fixed the typo which was ignored before.
+testIgnoreFileInADirectoryIsNotFixed(){
+    mkdir -p $TEMP/own/conf $TEMP/own/src
+    printf 'succ''esful\n' >$TEMP/own/src/1.txt
+    cd $TEMP/own
+    $RUN -W -w conf/ignore . 2>/dev/null
+    assertSame 'Saving failed.' 0 $?
+    cp conf/ignore.lines $TEMP/ignore.saved
+    printf '^nothing:1:succ''esful\n' >conf/ignore
+    runAndCountIterations -rn -w conf/ignore . 2>/dev/null
+    assertSame 'The first real run fixed something.' '0 0' "$RUN_RESULT"
+    runAndCountIterations -rn -w conf/ignore . 2>/dev/null
+    assertSame 'The second real run fixed something.' '0 0' "$RUN_RESULT"
+    cd -
+    diff -u $TEMP/ignore.saved $TEMP/own/conf/ignore.lines
+    assertTrue 'The file of the ignored lines was changed.' $?
+    assertSame 'The file of the patterns was changed.'\
+        '^nothing:1:succ''esful' "$(cat $TEMP/own/conf/ignore)"
+    assertSame 'The ignored typo was fixed.'\
+        'succ''esful' "$(cat $TEMP/own/src/1.txt)"
+    rm -r $TEMP/own $TEMP/ignore.saved
+}
+
 # The rules of a match were looked up by its text as a part of the rule,
 # so the rules of the longer typos with this one in them were used too:
 # an ignored typo was fixed when a typo which is a part of it was in the
@@ -1815,6 +1840,7 @@ suite(){
     suite_addTest testFileNameOfAnotherEncoding
     suite_addTest testParallelSearchKeepsTheMatches
     suite_addTest testLocaleDoesNotChangeTheWords
+    suite_addTest testIgnoreFileInADirectoryIsNotFixed
     suite_addTest testIgnoredTypoWithAnotherTypoInIt
     suite_addTest testGrepWithShortOptionsOnly
     suite_addTest testWrongPatternInTheIgnoreFile

@@ -313,6 +313,9 @@ function process_command_arguments {
         return 102
     fi
 
+    # (find compares the names of the files, without their directories,
+    # so the ignore files are looked for by their names too: a real run
+    # fixed the saved typos in an ignore file given with a directory.)
     directories=( "$@" )
     if [[ $opt_gitignore = 1 ]]; then
         collect_git_ignored_files
@@ -320,8 +323,8 @@ function process_command_arguments {
     cmd_part_ignore=(
         '('
         -iname "${tmpdir##*/}"
-        -o -iname "$opt_whitelist_filename"
-        -o -iname "$opt_whitelist_filename.lines"
+        -o -iname "${opt_whitelist_filename##*/}"
+        -o -iname "${opt_whitelist_filename##*/}.lines"
         -o -iname '*.BAK'
         $cmd_part_ignore_scm $cmd_part_ignore_bin
         ')' -prune -o
