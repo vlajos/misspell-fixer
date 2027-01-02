@@ -1095,6 +1095,36 @@ testFailingFindIsReported(){
     assertTrue 'The listed files were not fixed.' $?
 }
 
+# An older ugrep (3.7) does not find some of the whole words when other
+# patterns are the starts of them: with these three typos in the files
+# the second one stayed there, and the run ended with 0.
+testWholeWordsWhichStartWithOtherTypos(){
+    local narrow
+    for narrow in 0 1; do
+        {
+            printf 'a com''and\n'
+            printf 'x com''ando y\n'
+            printf 'the com''any\n'
+            printf "it did""nt' work\n"
+        } >$TEMP/work/1.txt
+        {
+            echo 'a command'
+            echo 'x commando y'
+            echo 'the company'
+            echo "it didn't work"
+        } >$TEMP/expected/1.txt
+        cd $TEMP
+        MISSPELL_FIXER_NARROW=$narrow\
+            runAndCountIterations -rnVD work/1.txt 2>/dev/null
+        cd -
+        assertSame "Not fixed in one iteration (narrow: $narrow)." '0 1'\
+            "$RUN_RESULT"
+        diff -u $TEMP/expected/1.txt $TEMP/work/1.txt
+        assertTrue "Expected output differs (narrow: $narrow)." $?
+    done
+    rm $TEMP/work/1.txt $TEMP/expected/1.txt
+}
+
 # A UTF-16 file (with its byte order mark): an ugrep reads it as such,
 # and finds its typos, but sed can not fix them, so every real run ended
 # with 1 because of it. Such a file is left out now, as with the other
@@ -2031,6 +2061,7 @@ suite(){
     suite_addTest testFileNameOfAnotherEncoding
     suite_addTest testParallelSearchKeepsTheMatches
     suite_addTest testLocaleDoesNotChangeTheWords
+    suite_addTest testWholeWordsWhichStartWithOtherTypos
     suite_addTest testUtf16FileIsLeftOut
     suite_addTest testSedOfBusyBox
     suite_addTest testBinaryNamesAreForFilesOnly

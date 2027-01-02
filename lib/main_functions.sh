@@ -176,6 +176,36 @@ function grep_file_list {
     return $status
 }
 
+# Searches the listed files for the whole words of the pattern file.
+# An older ugrep (3.7) misses some of the whole words with -w, when
+# other patterns are the starts of them (the test has three such typos,
+# the middle one is not found). It finds them when the boundaries
+# are parts of the patterns, so an ugrep gets them like that: the start
+# of a word before the pattern, and after it the end of the word, or no
+# character of a word when the pattern ends with another kind of
+# character. (That is what -w means for the other greps.)
+function grep_whole_words {
+    local file_list=$1
+    local patterns=$2
+    if [[ $grep_is_ugrep != 1 ]]; then
+        grep_file_list "$file_list" -F -w -f "$patterns"
+        return
+    fi
+    awk '{
+        # the characters with a meaning in a pattern are only characters
+        gsub(/[][\\.*^$+?(){}|]/, "\\\\&")
+        if ($0 ~ /[A-Za-z0-9_]$/) {
+            print "\\<" $0 "\\>"
+        } else {
+            print "\\<" $0 "\\B"
+        }
+    }' "$patterns" >"$patterns.with_boundaries"
+    grep_file_list "$file_list" -f "$patterns.with_boundaries"
+    local status=$?
+    rm -f "$patterns.with_boundaries"
+    return $status
+}
+
 function narrow_rules_to_vocabulary {
     local file_list=$1
     local narrow_tmp=$2
@@ -299,7 +329,7 @@ function execute_prefiltering {
         searches+=($!)
     fi
     if [[ -s $patterns_word_limited ]]; then
-        grep_file_list "$file_list" -F -w -f "$patterns_word_limited"\
+        grep_whole_words "$file_list" "$patterns_word_limited"\
             >"$iteration_tmp_file.part.2" &
         searches+=($!)
     fi
@@ -308,8 +338,8 @@ function execute_prefiltering {
             # find the words, then report them under the key of their rule.
             (
                 set -o pipefail
-                grep_file_list "$file_list"\
-                    -F -w -f "$narrow_tmp.one_sided.tokens"|\
+                grep_whole_words "$file_list"\
+                    "$narrow_tmp.one_sided.tokens"|\
                 sed -e "s/^\(.*:[0-9][0-9]*\):\([^:]*\)$/\2${tab}\1/"|\
                 LC_ALL=C sort|\
                 LC_ALL=C join -t "$tab" - "$narrow_tmp.one_sided.map"|\
