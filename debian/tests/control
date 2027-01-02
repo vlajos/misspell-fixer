@@ -1,3 +1,3 @@
 Test-command: make test
-Depends: git, shunit2 (>= 2.1.6-1.1)
+Depends: git, make, shunit2 (>= 2.1.6-1.1)
 Restrictions: allow-stderr
