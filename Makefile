@@ -1,6 +1,6 @@
 #!/usr/bin/make
 
-.PHONY: test prepare_environment coveralls lint_dicts check_dicts
+.PHONY: test test_action test_self prepare_environment coveralls lint_dicts check_dicts
 
 # The linter rewrites the dictionaries, the check and the rules are made
 # from them: these steps have to follow each other.
@@ -45,6 +45,10 @@ test_with_coverage:
 
 test:
 	SHUNIT_PREFIX="${SHUNIT_PREFIX}" /bin/bash -c 'source test/tests.sh'
+
+# The tests of the GitHub Action (action.yml, action/run.sh).
+test_action:
+	SHUNIT_PREFIX="${SHUNIT_PREFIX}" /bin/bash test/action-tests.sh
 
 test_self:
 	env -i SHUNIT_PREFIX="${SHUNIT_PREFIX}" MISSPELL_FIXER_GREP="${MISSPELL_FIXER_GREP}" test/self-spelling-test.sh

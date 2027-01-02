@@ -1,0 +1,84 @@
+name: misspell-fixer
+description: Finds and fixes common typos in source code, comments and docs
+author: Veres Lajos
+branding:
+  icon: edit-3
+  color: green
+
+inputs:
+  targets:
+    description: >-
+      The files and the directories to check, one on each line.
+    required: false
+    default: .
+  fix:
+    description: >-
+      "false": only check, and show the fixes. "true": fix the files too
+      (without backups).
+    required: false
+    default: 'false'
+  rule-sets:
+    description: >-
+      The additional rule sets, separated by spaces or by commas:
+      rare (-R), very-rare (-V), debian (-D), unsafe (-u), gb-to-us (-g).
+    required: false
+    default: ''
+  identifiers:
+    description: >-
+      "true": check the parts of the identifiers too (-I).
+    required: false
+    default: 'false'
+  ignore-file:
+    description: >-
+      The ignore file of the patterns (-w). Its file of the ignored lines
+      has the same name with ".lines" after it. Without this the default
+      ones are used: .misspell-fixer.ignore and .misspell-fixer.ignore.lines,
+      in the working directory or in its .github directory.
+    required: false
+    default: ''
+  options:
+    description: >-
+      Other options of misspell-fixer, separated by spaces: "-G -m -N *.md".
+    required: false
+    default: ''
+  fail-on-typos:
+    description: >-
+      "true": the step fails when a check finds typos, or when some of them
+      remain after fixing. "false": it only warns then.
+    required: false
+    default: 'true'
+  working-directory:
+    description: >-
+      The directory to run in. The targets and the ignore files are
+      relative to it.
+    required: false
+    default: .
+
+outputs:
+  typos-found:
+    description: '"true" when typos were found (fixed or not), "false" otherwise.'
+    value: ${{ steps.run.outputs.typos-found }}
+  fixed:
+    description: '"true" when the run changed a file, "false" otherwise.'
+    value: ${{ steps.run.outputs.fixed }}
+  exit-code:
+    description: The exit code of misspell-fixer itself.
+    value: ${{ steps.run.outputs.exit-code }}
+
+runs:
+  using: composite
+  steps:
+    - id: run
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      # The inputs get to the script through the environment, they are
+      # never part of the text of a command.
+      env:
+        INPUT_TARGETS: ${{ inputs.targets }}
+        INPUT_FIX: ${{ inputs.fix }}
+        INPUT_RULE_SETS: ${{ inputs.rule-sets }}
+        INPUT_IDENTIFIERS: ${{ inputs.identifiers }}
+        INPUT_IGNORE_FILE: ${{ inputs.ignore-file }}
+        INPUT_OPTIONS: ${{ inputs.options }}
+        INPUT_FAIL_ON_TYPOS: ${{ inputs.fail-on-typos }}
+      run: '"$GITHUB_ACTION_PATH/action/run.sh"'

@@ -47,5 +47,93 @@ jobs:
       - name: Run the tests
         run: bash -c 'source test/tests.sh'
 
+      - name: Run the tests of the action
+        run: test/action-tests.sh
+
       - name: Check the spelling of the project itself
         run: test/self-spelling-test.sh
+
+  # The action itself (action.yml), as a workflow uses it. A step which is
+  # expected to fail goes on, and the step after it checks its result.
+  action:
+    name: The action on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    continue-on-error: ${{ matrix.experimental }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            experimental: false
+          - os: macos-latest
+            experimental: true
+    steps:
+      - name: Check out the repo
+        uses: actions/checkout@v7
+
+      - name: Make the files to check
+        run: |
+          mkdir -p "$RUNNER_TEMP/fine" "$RUNNER_TEMP/typos"
+          echo 'a fine line' >"$RUNNER_TEMP/fine/fine.txt"
+          cp test/stubs/0.txt "$RUNNER_TEMP/typos/0.txt"
+
+      - name: Check the fine files
+        id: fine
+        continue-on-error: true
+        uses: ./
+        with:
+          working-directory: ${{ runner.temp }}/fine
+
+      - name: Check the files with typos
+        id: check
+        continue-on-error: true
+        uses: ./
+        with:
+          working-directory: ${{ runner.temp }}/typos
+
+      - name: Fix the files with typos
+        id: fix
+        continue-on-error: true
+        uses: ./
+        with:
+          working-directory: ${{ runner.temp }}/typos
+          fix: true
+
+      - name: Check the project itself
+        id: self
+        continue-on-error: true
+        uses: ./
+        with:
+          targets: |
+            README.md
+            action.yml
+            action
+            lib
+            misspell-fixer
+
+      - name: Compare the results with the expected ones
+        env:
+          RESULTS: >-
+            fine: ${{ steps.fine.outcome }}
+            typos-found=${{ steps.fine.outputs.typos-found }},
+            check: ${{ steps.check.outcome }}
+            typos-found=${{ steps.check.outputs.typos-found }}
+            exit-code=${{ steps.check.outputs.exit-code }},
+            fix: ${{ steps.fix.outcome }}
+            fixed=${{ steps.fix.outputs.fixed }},
+            self: ${{ steps.self.outcome }}
+          EXPECTED: >-
+            fine: success
+            typos-found=false,
+            check: failure
+            typos-found=true
+            exit-code=1,
+            fix: success
+            fixed=true,
+            self: success
+        run: |
+          echo "results:  $RESULTS"
+          echo "expected: $EXPECTED"
+          test "$RESULTS" = "$EXPECTED"
+          cmp test/expecteds/0.txt "$RUNNER_TEMP/typos/0.txt"
+          test "$(ls "$RUNNER_TEMP/typos")" = 0.txt

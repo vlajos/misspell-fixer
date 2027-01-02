@@ -210,8 +210,97 @@ To build the container locally:
 
 ### GitHub Actions Integration
 
-A [GitHub Action](https://github.com/sobolevn/misspell-fixer-action) is available for integrating Misspell Fixer into CI/CD workflows.
-The action supports automatic pull request creation with proposed fixes.
+This repository is a GitHub Action too: a workflow can check the files of a repository with it, or fix them.
+It runs the `misspell-fixer` of the version which the workflow names, on the runner itself (Linux and macOS runners).
+
+A workflow which checks every push and pull request, and fails when it finds a typo:
+
+    name: Spelling
+    on: [push, pull_request]
+    permissions:
+      contents: read
+    jobs:
+      misspell-fixer:
+        runs-on: ubuntu-latest
+        steps:
+          - uses: actions/checkout@v7
+          - uses: vlajos/misspell-fixer@v0
+            with:
+              rule-sets: rare
+
+The fixes are shown in the log of the step and in the summary of the job.
+
+#### Inputs of the action:
+
+The action has these inputs, all of them are optional:
+
+* `targets` The files and the directories to check, one on each line. Default: `.`
+* `fix` `false` only checks, and shows the fixes. `true` fixes the files too (`-r -n`: without backups). Default: `false`
+* `rule-sets` The additional rule sets, separated by spaces or by commas: `rare` (`-R`), `very-rare` (`-V`), `debian` (`-D`), `unsafe` (`-u`), `gb-to-us` (`-g`). Default: none
+* `identifiers` `true` checks the parts of the identifiers too (`-I`). Default: `false`
+* `ignore-file` The ignore file of the patterns (`-w`). Default: the usual ignore files, in the working directory or in its `.github` directory.
+* `options` Other options, separated by spaces, for example `-G -m -N *.md`. The options which have an input of their own (`-r`, `-w`, `-I`), the parallel mode (`-f`, `-P`), `-W` and `-h` are refused.
+* `fail-on-typos` `true` fails the step when a check finds typos, or when some of them remain after fixing. `false` only warns then. Default: `true`
+* `working-directory` The directory to run in. The targets and the ignore files are relative to it. Default: `.`
+
+#### Outputs of the action:
+
+The action has these outputs:
+
+* `typos-found` `true` when typos were found (fixed or not).
+* `fixed` `true` when the run changed a file.
+* `exit-code` The exit code of `misspell-fixer` itself, see [Exit Codes](#exit-codes).
+
+The result of the step follows the exit code: `0` is a success, `1` is a failure (unless `fail-on-typos` is `false`), and an error (`100` and above) is always a failure.
+
+A reported typo which is fine as it is can be saved into the ignore file: run `misspell-fixer -W .` in the top directory of the repository, with the rule sets of the workflow, and commit `.misspell-fixer.ignore.lines`.
+(The entries have the names of the files as the tool saw them, so use the same directory and targets as the workflow.)
+
+#### Fixing the typos with a pull request:
+
+The action only changes the files of the runner. Another action can make a pull request of the changes, for example [peter-evans/create-pull-request](https://github.com/peter-evans/create-pull-request):
+
+    name: Fix typos
+    on:
+      schedule:
+        - cron: '0 6 * * 1'
+      workflow_dispatch:
+    permissions:
+      contents: write
+      pull-requests: write
+    jobs:
+      misspell-fixer:
+        runs-on: ubuntu-latest
+        steps:
+          - uses: actions/checkout@v7
+          - id: typos
+            uses: vlajos/misspell-fixer@v0
+            with:
+              fix: true
+          - if: ${{ !cancelled() && steps.typos.outputs.fixed == 'true' }}
+            uses: peter-evans/create-pull-request@v8
+            with:
+              branch: misspell-fixer
+              commit-message: Fix typos with misspell-fixer
+              title: Fix typos with misspell-fixer
+              body: Typos fixed by misspell-fixer. Please review every change.
+
+The repository has to allow this in its settings ("Allow GitHub Actions to create and approve pull requests").
+A pull request made with the token of the workflow does not start other workflows: give another token to that action when the checks have to run on it.
+
+#### Versions of the action:
+
+`vlajos/misspell-fixer@v0` is the latest release of the version 0. A tag of a release (`@v0.7`) or the id of a commit names one exact version.
+
+#### Coming from sobolevn/misspell-fixer-action:
+
+The earlier, community made [action](https://github.com/sobolevn/misspell-fixer-action) keeps working. The differences, when a workflow moves to this one:
+
+* `uses: sobolevn/misspell-fixer-action@master` becomes `uses: vlajos/misspell-fixer@v0`.
+* The default is checking, not fixing: the old default (`options: '-rsvn .'`) fixed the files and never failed because of a typo. `fix: true` fixes.
+* `options: '-rsvn src/'` becomes `fix: true` and `targets: src/`. (`-s` and `-n` are always there, `-v` can stay in `options`.)
+* There is no `output` output: use `typos-found`, `fixed` and `exit-code`. The fixes are in the log and in the summary.
+* It does not run in a container, so the fixed files belong to the user of the runner, and `-G` works.
 
 ### Git Pre-commit Hook
 
