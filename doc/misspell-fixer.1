@@ -232,7 +232,106 @@ $ docker build \. \-t misspell\-fixer
 .fi
 .IP "" 0
 .SS "GitHub Actions Integration"
-A GitHub Action \fIhttps://github\.com/sobolevn/misspell\-fixer\-action\fR is available for integrating Misspell Fixer into CI/CD workflows\. The action supports automatic pull request creation with proposed fixes\.
+This repository is a GitHub Action too: a workflow can check the files of a repository with it, or fix them\. It runs the \fBmisspell\-fixer\fR of the version which the workflow names, on the runner itself (Linux and macOS runners)\.
+.P
+A workflow which checks every push and pull request, and fails when it finds a typo:
+.IP "" 4
+.nf
+name: Spelling
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  misspell\-fixer:
+    runs\-on: ubuntu\-latest
+    steps:
+      \- uses: actions/checkout@v7
+      \- uses: vlajos/misspell\-fixer@v0
+        with:
+          rule\-sets: rare
+.fi
+.IP "" 0
+.P
+The fixes are shown in the log of the step and in the summary of the job\.
+.P
+The action has these inputs, all of them are optional:
+.IP "\[ci]" 4
+\fBtargets\fR The files and the directories to check, one on each line\. Default: \fB\.\fR
+.IP "\[ci]" 4
+\fBfix\fR \fBfalse\fR only checks, and shows the fixes\. \fBtrue\fR fixes the files too (\fB\-r \-n\fR: without backups)\. Default: \fBfalse\fR
+.IP "\[ci]" 4
+\fBrule\-sets\fR The additional rule sets, separated by spaces or by commas: \fBrare\fR (\fB\-R\fR), \fBvery\-rare\fR (\fB\-V\fR), \fBdebian\fR (\fB\-D\fR), \fBunsafe\fR (\fB\-u\fR), \fBgb\-to\-us\fR (\fB\-g\fR)\. Default: none
+.IP "\[ci]" 4
+\fBidentifiers\fR \fBtrue\fR checks the parts of the identifiers too (\fB\-I\fR)\. Default: \fBfalse\fR
+.IP "\[ci]" 4
+\fBignore\-file\fR The ignore file of the patterns (\fB\-w\fR)\. Default: the usual ignore files, in the working directory or in its \fB\.github\fR directory\.
+.IP "\[ci]" 4
+\fBoptions\fR Other options, separated by spaces, for example \fB\-G \-m \-N *\.md\fR\. The options which have an input of their own (\fB\-r\fR, \fB\-w\fR, \fB\-I\fR), the parallel mode (\fB\-f\fR, \fB\-P\fR), \fB\-W\fR and \fB\-h\fR are refused\.
+.IP "\[ci]" 4
+\fBfail\-on\-typos\fR \fBtrue\fR fails the step when a check finds typos, or when some of them remain after fixing\. \fBfalse\fR only warns then\. Default: \fBtrue\fR
+.IP "\[ci]" 4
+\fBworking\-directory\fR The directory to run in\. The targets and the ignore files are relative to it\. Default: \fB\.\fR
+.IP "" 0
+.P
+The action has these outputs:
+.IP "\[ci]" 4
+\fBtypos\-found\fR \fBtrue\fR when typos were found (fixed or not)\.
+.IP "\[ci]" 4
+\fBfixed\fR \fBtrue\fR when the run changed a file\.
+.IP "\[ci]" 4
+\fBexit\-code\fR The exit code of \fBmisspell\-fixer\fR itself, see \fIExit Codes\fR\.
+.IP "" 0
+.P
+The result of the step follows the exit code: \fB0\fR is a success, \fB1\fR is a failure (unless \fBfail\-on\-typos\fR is \fBfalse\fR), and an error (\fB100\fR and above) is always a failure\.
+.P
+A reported typo which is fine as it is can be saved into the ignore file: run \fBmisspell\-fixer \-W \.\fR in the top directory of the repository, with the rule sets of the workflow, and commit \fB\.misspell\-fixer\.ignore\.lines\fR\. (The entries have the names of the files as the tool saw them, so use the same directory and targets as the workflow\.)
+.P
+The action only changes the files of the runner\. Another action can make a pull request of the changes, for example peter\-evans/create\-pull\-request \fIhttps://github\.com/peter\-evans/create\-pull\-request\fR:
+.IP "" 4
+.nf
+name: Fix typos
+on:
+  schedule:
+    \- cron: '0 6 * * 1'
+  workflow_dispatch:
+permissions:
+  contents: write
+  pull\-requests: write
+jobs:
+  misspell\-fixer:
+    runs\-on: ubuntu\-latest
+    steps:
+      \- uses: actions/checkout@v7
+      \- id: typos
+        uses: vlajos/misspell\-fixer@v0
+        with:
+          fix: true
+      \- if: ${{ !cancelled() && steps\.typos\.outputs\.fixed == 'true' }}
+        uses: peter\-evans/create\-pull\-request@v8
+        with:
+          branch: misspell\-fixer
+          commit\-message: Fix typos with misspell\-fixer
+          title: Fix typos with misspell\-fixer
+          body: Typos fixed by misspell\-fixer\. Please review every change\.
+.fi
+.IP "" 0
+.P
+The repository has to allow this in its settings ("Allow GitHub Actions to create and approve pull requests")\. A pull request made with the token of the workflow does not start other workflows: give another token to that action when the checks have to run on it\.
+.P
+\fBvlajos/misspell\-fixer@v0\fR is the latest release of the version 0\. A tag of a release (\fB@v0\.7\fR) or the id of a commit names one exact version\.
+.P
+The earlier, community made action \fIhttps://github\.com/sobolevn/misspell\-fixer\-action\fR keeps working\. The differences, when a workflow moves to this one:
+.IP "\[ci]" 4
+\fBuses: sobolevn/misspell\-fixer\-action@master\fR becomes \fBuses: vlajos/misspell\-fixer@v0\fR\.
+.IP "\[ci]" 4
+The default is checking, not fixing: the old default (\fBoptions: '\-rsvn \.'\fR) fixed the files and never failed because of a typo\. \fBfix: true\fR fixes\.
+.IP "\[ci]" 4
+\fBoptions: '\-rsvn src/'\fR becomes \fBfix: true\fR and \fBtargets: src/\fR\. (\fB\-s\fR and \fB\-n\fR are always there, \fB\-v\fR can stay in \fBoptions\fR\.)
+.IP "\[ci]" 4
+There is no \fBoutput\fR output: use \fBtypos\-found\fR, \fBfixed\fR and \fBexit\-code\fR\. The fixes are in the log and in the summary\.
+.IP "\[ci]" 4
+It does not run in a container, so the fixed files belong to the user of the runner, and \fB\-G\fR works\.
+.IP "" 0
 .SS "Git Pre\-commit Hook"
 \fIdoc/pre\-commit\.example\fR is an example hook which stops a commit when the files to be committed have typos in them\. To use it in a repository, copy it there as \fB\.git/hooks/pre\-commit\fR and make it executable:
 .IP "" 4

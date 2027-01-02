@@ -23,6 +23,7 @@ misspell-fixer (0.7-1) unstable; urgency=medium
     file only as its backup.
   * Fix the typos which end with punctuation.
   * Add an example pre-commit hook.
+  * The repository is a GitHub Action too (action.yml).
   * Skip the files with a newline in their name, with a warning.
   * Keep the file when sed fails on it, fix read-only files in every
     mode, and do not write next to the targets in a dry run.
