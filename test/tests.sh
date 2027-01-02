@@ -1110,6 +1110,22 @@ testIgnoredTypoWithAnotherTypoInIt(){
     rm $TEMP/.misspell-fixer.ignore.lines $TEMP/work/1.txt
 }
 
+# A grep which knows only the short options (the one of BusyBox): the
+# text option was given in its long form, so such a grep failed, and
+# the run ended with nothing found.
+testGrepWithShortOptionsOnly(){
+    if ! echo x|busybox grep -q x 2>/dev/null; then
+        echo 'There is no BusyBox grep here so we do not test with it.'
+        return
+    fi
+    mkdir $TEMP/short-grep
+    printf '#!/bin/bash\nexec busybox grep "$@"\n' >$TEMP/short-grep/grep
+    chmod +x $TEMP/short-grep/grep
+    MISSPELL_FIXER_GREP=$TEMP/short-grep/grep\
+        runAndCompare -rnRVDug 0 R V D u g 2>/dev/null
+    rm -r $TEMP/short-grep
+}
+
 # A pattern of the ignore file which the grep does not accept: the
 # filtering failed, its empty output was taken as the list of the matches,
 # so the run ended as if there were no typos. Now it is refused at the
@@ -1800,6 +1816,7 @@ suite(){
     suite_addTest testParallelSearchKeepsTheMatches
     suite_addTest testLocaleDoesNotChangeTheWords
     suite_addTest testIgnoredTypoWithAnotherTypoInIt
+    suite_addTest testGrepWithShortOptionsOnly
     suite_addTest testWrongPatternInTheIgnoreFile
     suite_addTest testFailingSearchIsReported
     suite_addTest testParallelismHasToBeANumber

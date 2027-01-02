@@ -129,9 +129,9 @@ function initialise_variables {
     # match. An older ugrep (for example 3.7) groups the matches of a
     # line with these options: only the first one gets the file name and
     # the line number. So its output format is spelled out.
-    grep_match_options=(--text -noH)
+    grep_match_options=(-a -noH)
     if [[ $("$GREP" --version 2>/dev/null|head -1) = ugrep* ]]; then
-        grep_match_options=(--text '--format=%f:%n:%o%~')
+        grep_match_options=(-a '--format=%f:%n:%o%~')
         # An older ugrep (for example 3.7) can also count the lines wrong
         # when it reads a file in more than one piece: a match after the
         # first 256KB is reported one line later. It does not happen when
