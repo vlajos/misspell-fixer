@@ -661,15 +661,16 @@ function apply_rules_on_one_file {
 
     local sed=('sed')
     if [[ $smart_sed = 1 ]]; then
-        # -b is useful on windows, harmless on linux, but OS/X sed does not like it.
+        # -b is useful on windows, harmless on linux, and only the GNU
+        # sed knows it.
         sed=("${sed[@]}" '-b')
-        if [[ $inplaceflag = 1 ]]; then
-            sed=("${sed[@]}" '-i')
-        fi
-    else
-        if [[ $inplaceflag = 1 ]]; then
-            # OS/X sed needs separate arguments
+    fi
+    if [[ $inplaceflag = 1 ]]; then
+        if [[ $sed_inplace_takes_argument = 1 ]]; then
+            # the suffix of the backup is a separate argument: none
             sed=("${sed[@]}" '-i' '')
+        else
+            sed=("${sed[@]}" '-i')
         fi
     fi
 

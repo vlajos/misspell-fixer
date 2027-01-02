@@ -96,6 +96,7 @@ function initialise_variables {
     opt_name_filter=()
     export cmd_size="-and ( -size -1024k )"  # find will ignore files > 1MB
     export smart_sed
+    export sed_inplace_takes_argument
     export sed_word_boundaries
 
     export directories
@@ -439,14 +440,22 @@ function check_grep_version {
 }
 
 function check_sed_arguments {
-    if sed -b 2>&1 |$GREP -q illegal
-    then
-        # OS/X
-        smart_sed=0
-    else
-        # Everything else
+    # The two things which differ between the seds are tried, and not
+    # guessed from a message: the sed of BusyBox is like the one of BSD
+    # and macOS in the first, and like the GNU one in the second.
+    # 1. -b (binary mode) is known by the GNU sed only.
+    smart_sed=0
+    if sed -b -e '' </dev/null >/dev/null 2>&1; then
         smart_sed=1
     fi
+    # 2. The sed of BSD and macOS takes the suffix of the backup as the
+    # argument after -i. For the others that would be the first file.
+    sed_inplace_takes_argument=0
+    : >"$tmpfile.sed_probe"
+    if sed -i '' -e '' "$tmpfile.sed_probe" >/dev/null 2>&1; then
+        sed_inplace_takes_argument=1
+    fi
+    rm -f "$tmpfile.sed_probe"
     # The rules mark the word boundaries with \b. The sed of BSD and macOS
     # does not know that: it has [[:<:]] and [[:>:]] for the start and for
     # the end of a word, so the rules are rewritten for it.

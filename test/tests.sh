@@ -1095,6 +1095,32 @@ testFailingFindIsReported(){
     assertTrue 'The listed files were not fixed.' $?
 }
 
+# The sed of BusyBox: it does not know -b, as the one of BSD, but its -i
+# is like the one of the GNU sed. It was taken for a GNU one (by the
+# text of its error message), so every fix failed with it.
+testSedOfBusyBox(){
+    local options
+    if ! echo x|busybox sed -e 's/x/y/' >/dev/null 2>&1; then
+        echo 'There is no BusyBox sed here so we do not test with it.'
+        return
+    fi
+    mkdir $TEMP/busybox-sed
+    printf '#!/bin/bash\nexec busybox sed "$@"\n' >$TEMP/busybox-sed/sed
+    chmod +x $TEMP/busybox-sed/sed
+    for options in -rn -frn -rnv; do
+        printf 'succ''esful all''ways\n' >$TEMP/work/1.txt
+        cd $TEMP
+        PATH=$TEMP/busybox-sed:$PATH\
+            runAndCountIterations $options -u work/1.txt 2>/dev/null
+        cd -
+        assertSame "Not fixed in one iteration by $options." '0 1'\
+            "$RUN_RESULT"
+        assertSame "Expected output differs with $options."\
+            'successful always' "$(cat $TEMP/work/1.txt)"
+    done
+    rm -r $TEMP/busybox-sed $TEMP/work/1.txt
+}
+
 # The names of the binary files were used for the directories too (a
 # directory named proj.a was skipped with everything in it), and a text
 # file with .so. in its name was taken as a versioned library.
@@ -1985,6 +2011,7 @@ suite(){
     suite_addTest testFileNameOfAnotherEncoding
     suite_addTest testParallelSearchKeepsTheMatches
     suite_addTest testLocaleDoesNotChangeTheWords
+    suite_addTest testSedOfBusyBox
     suite_addTest testBinaryNamesAreForFilesOnly
     suite_addTest testLongIgnoredLines
     suite_addTest testIgnoredLinesWithWindowsLineEnds
