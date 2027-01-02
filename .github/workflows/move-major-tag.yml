@@ -1,0 +1,35 @@
+name: Move the major version tag
+
+# The action is used as vlajos/misspell-fixer@v0: that tag follows the
+# latest release of its major version (v0.7, v0.8, ...).
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+jobs:
+  move_tag:
+    name: Move the major version tag to the release
+    if: ${{ !github.event.release.prerelease }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the repo
+        uses: actions/checkout@v7
+
+      - name: Move the tag
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          case $RELEASE_TAG in
+            v[0-9]*.*)
+              major=${RELEASE_TAG%%.*}
+              ;;
+            *)
+              echo "The tag $RELEASE_TAG is not a version like v1.2, so no tag is moved."
+              exit 0
+              ;;
+          esac
+          git tag -f "$major" "$GITHUB_SHA"
+          git push -f origin "refs/tags/$major"
