@@ -572,6 +572,17 @@ testPreCommitHookExample(){
     TMP=$($commit -m third 2>&1)
     assertTrue "The commit of a removal was refused: $TMP" $?
 
+    # The command given with a path from the top directory: the hook
+    # runs it in another directory, where that path led nowhere.
+    ln -s "${MISSPELL_FIXER%/*}" tool
+    printf 'succ''esful again\n' >again.txt
+    git add again.txt
+    TMP=$(cd "$repo" && MISSPELL_FIXER=tool/misspell-fixer $commit -m fourth 2>&1)
+    assertFalse 'A typo was accepted (command with a path).' $?
+    echo "$TMP"|grep -q '^+successful again$'
+    assertTrue "The fix was not shown (command with a path): $TMP" $?
+    rm tool
+
     cd -
     unset MISSPELL_FIXER
     if [[ -n $coverage_wrapper ]]; then
