@@ -687,6 +687,19 @@ testWhitelistNameWithSpace(){
     rm "$TEMP/work/my ignore" "$TEMP/my ignore"
 }
 
+# The permissions of a file, as ls prints them.
+modeOf(){
+    ls -ld "$1"|cut -c1-10
+}
+
+# The same for a file which has the given mode.
+modeFor(){
+    : >$TEMP/mode.sample
+    chmod "$1" $TEMP/mode.sample
+    modeOf $TEMP/mode.sample
+    rm -f $TEMP/mode.sample
+}
+
 testKeepPermissionsNormal(){
     tests=(0000 777u 444g 222R 111V)
     for i in ${tests[*]}; do
@@ -696,8 +709,8 @@ testKeepPermissionsNormal(){
     $RUN -fnuV work
     cd -
     for i in ${tests[*]}; do
-        chmod "${i:0:3}" "$TEMP/work/${i:3}.txt" |grep -q changed
-        assertFalse "Permissions broken:$i" $?
+        assertSame "Permissions broken:$i" "$(modeFor "${i:0:3}")"\
+            "$(modeOf "$TEMP/work/${i:3}.txt")"
         chmod 644 "$TEMP/work/${i:3}.txt"
     done
     diff -ruwb $TEMP/expected/ $TEMP/work/
@@ -713,14 +726,71 @@ testKeepPermissionsFast(){
     $RUN -frnuV work
     cd -
     for i in ${tests[*]}; do
-        chmod "${i:0:3}" "$TEMP/work/${i:3}.txt" |grep -q changed
-        assertFalse "Permissions broken:$i" $?
+        assertSame "Permissions broken:$i" "$(modeFor "${i:0:3}")"\
+            "$(modeOf "$TEMP/work/${i:3}.txt")"
         chmod 644 "$TEMP/work/${i:3}.txt"
     done
     # only u.txt was readable and writable
     cp -a test/expecteds/u.txt $TEMP/expected/
     diff -ruwb $TEMP/expected/ $TEMP/work/
     assertTrue 'Expected output differs.' $?
+}
+
+# The same when the fixed file is written next to the original one (that
+# is how the diff is made for -s and for -v).
+testKeepPermissionsWithDiff(){
+    tests=(0000 777u 444g 222R 111V)
+    for i in ${tests[*]}; do
+        chmod "${i:0:3}" "$TEMP/work/${i:3}.txt"
+    done
+    cd $TEMP
+    $RUN -rsnuV work >/dev/null
+    cd -
+    for i in ${tests[*]}; do
+        assertSame "Permissions broken:$i" "$(modeFor "${i:0:3}")"\
+            "$(modeOf "$TEMP/work/${i:3}.txt")"
+        chmod 644 "$TEMP/work/${i:3}.txt"
+    done
+    # only u.txt was readable and writable
+    cp -a test/expecteds/u.txt $TEMP/expected/
+    diff -ruwb $TEMP/expected/ $TEMP/work/
+    assertTrue 'Expected output differs.' $?
+}
+
+# Without a place for the temporary files nothing can be done.
+testNoTemporaryDirectory(){
+    cd $TEMP
+    TMP=$(TMPDIR=$TEMP/missing-directory $RUN work 2>&1)
+    assertSame 'The missing temporary directory is not in the exit code.'\
+        106 $?
+    cd -
+    echo "$TMP"|grep -q 'Unable to create a temporary directory'
+    assertTrue "The reason was not told: $TMP" $?
+}
+
+# Every rule fixes its own typo: a file with the typos of all the rules,
+# one on each line, has no line left as it was, and the run finds
+# nothing to fix at its end. (Some typos are fixed by a chain of rules,
+# so it takes more than one iteration.)
+testEveryRuleFixesItsTypo(){
+    set +f
+    cat rules/*.sed|\
+        sed -n -e 's/^s\/\([^/]*\)\/.*$/\1/p'|\
+        sed -e 's/\\[bB]//g' >$TEMP/every.typo
+    set -f
+    assertTrue 'The typos of the rules were not collected.'\
+        "[ $(wc -l <$TEMP/every.typo) -gt 15000 ]"
+    cp $TEMP/every.typo $TEMP/work/every.txt
+    cd $TEMP
+    $RUN -rnRVDug work/every.txt >/dev/null 2>&1
+    assertSame 'Some typos were left there.' 0 $?
+    cd -
+    assertSame 'The number of the lines changed.'\
+        "$(wc -l <$TEMP/every.typo)" "$(wc -l <$TEMP/work/every.txt)"
+    assertSame 'These typos were not fixed:' ''\
+        "$(paste $TEMP/every.typo $TEMP/work/every.txt|\
+            awk -F '\t' '$1 == $2 { print $1 }'|head -20)"
+    rm $TEMP/every.typo $TEMP/work/every.txt
 }
 
 # A read-only file is fixed by a real run in every mode (with a backup,
@@ -2038,6 +2108,9 @@ suite(){
     suite_addTest testWhitelistNameWithSpace
     suite_addTest testKeepPermissionsNormal
     suite_addTest testKeepPermissionsFast
+    suite_addTest testKeepPermissionsWithDiff
+    suite_addTest testNoTemporaryDirectory
+    suite_addTest testEveryRuleFixesItsTypo
     suite_addTest testReadOnlyFilesAreFixed
     suite_addTest testIgnoreBinary
     suite_addTest testOptionsAnnounceThemselves
