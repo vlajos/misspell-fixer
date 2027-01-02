@@ -12,20 +12,31 @@ misspell-fixer (0.7-1) unstable; urgency=medium
   * Narrow the larger rule sets to the words of the target files before
     searching. MISSPELL_FIXER_NARROW and MISSPELL_FIXER_GREP override
     the choices.
-  * Report the targets which could not be listed with exit code 108.
+  * -I fixes the typos in the parts of the identifiers too
+    (my_typo_here, myTypoHere).
+  * Report the targets which could not be listed with exit code 108,
+    the ones which could not be searched with 109, and an ignore file
+    which can not be used or written with 110.
+  * Keep the matches of the parallel searches apart, and work with bytes
+    whatever the locale is.
+  * Make the backup as a copy, so an interrupted run does not leave a
+    file only as its backup.
+  * Fix the typos which end with punctuation.
+  * Add an example pre-commit hook.
   * Skip the files with a newline in their name, with a warning.
   * Keep the file when sed fails on it, fix read-only files in every
     mode, and do not write next to the targets in a dry run.
   * Handle file names with spaces, colons and other special characters,
     and -N patterns with spaces.
-  * Work with the sed of BSD and macOS, and with older ugrep versions.
+  * Work with the sed of BSD, macOS and BusyBox, with the grep of
+    BusyBox, and with older ugrep versions.
   * Treat the compiled files (.class, .pyc, .o, .so, ...) as binary.
   * Keep the temporary files in a private temporary directory.
   * Dictionaries: remove the duplicated and the contradicting rules and
     the rules changing correct words.
   * Update docs.
 
- -- Lajos Veres <vlajos+debian@gmail.com>  Fri, 01 Jan 2027 23:39:28 +0000
+ -- Lajos Veres <vlajos+debian@gmail.com>  Sat, 02 Jan 2027 01:07:17 +0000
 
 misspell-fixer (0.6-1) unstable; urgency=medium
 
