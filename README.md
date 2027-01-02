@@ -86,7 +86,7 @@ The file of the ignored lines, `.misspell-fixer.ignore.lines`, is the one `-W` w
 `filename<TAB>matched word<TAB>text of the line`
 
 An issue is recognised by the text of its line and not by the number of the line, so an entry stays valid when the line gets to another place of the file.
-Whitespace does not matter: in the text every run of whitespace is one space, and there is none at its ends. Only the first 200 characters of the text count.
+Whitespace does not matter: in the text every run of whitespace is one space, and there is none at its ends. Only the first 200 bytes of the text count.
 The entries are compared as they are, they are not patterns. Identical lines of a file share one entry.
 
 An entry is lost when its line changes, also when Misspell Fixer fixes another typo in that line. The issue is reported again then, and `-W` saves it again.

@@ -370,8 +370,9 @@ function apply_whitelist_on_prefiltered_list {
 # so a match ("filename:line:pattern", read from the standard input) is
 # recognised by the text of its line, wherever that line is in the file.
 # In the text every run of whitespace is one space, there is none at its
-# ends, and a long text is cut, so indenting the line again does not
-# matter. The entries are compared as they are, they are not patterns.
+# ends, and a long text is cut (at 200 bytes, but not in the middle of a
+# UTF-8 character), so indenting the line again does not matter. The
+# entries are compared as they are, they are not patterns.
 # $1: "save" prints the entries of the matches which are not among the
 #     known entries yet. "filter" prints the matches which are not
 #     ignored by the known entries, and writes the ignored ones into $3.
@@ -386,6 +387,10 @@ function process_matches_with_their_lines {
             entries = ENVIRON["MISSPELL_FIXER_ENTRIES"]
             ignored_matches = ENVIRON["MISSPELL_FIXER_IGNORED"]
             limit = 200
+            # The bytes of a UTF-8 character after its first one.
+            for (i = 128; i < 192; i++) {
+                later_bytes = later_bytes sprintf("%c", i)
+            }
             if (entries != "") {
                 while ((getline entry < entries) > 0) {
                     # (the file may have the line ends of Windows)
@@ -434,7 +439,16 @@ function process_matches_with_their_lines {
                         gsub(/[ \t\r\f\v]+/, " ", text)
                         sub(/^ /, "", text)
                         sub(/ $/, "", text)
-                        texts[file, number] = substr(text, 1, limit)
+                        end = limit
+                        if (length(text) > limit) {
+                            # A UTF-8 character is not cut into two.
+                            while (end > 0 && index(later_bytes,\
+                                substr(text, end + 1, 1)) > 0)
+                            {
+                                end--
+                            }
+                        }
+                        texts[file, number] = substr(text, 1, end)
                     }
                 }
                 close(file)

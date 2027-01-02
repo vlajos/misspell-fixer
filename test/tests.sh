@@ -1093,6 +1093,48 @@ testFailingFindIsReported(){
     assertTrue 'The listed files were not fixed.' $?
 }
 
+# Only the first 200 bytes of the text of a line are saved, and those
+# are what count later. The cut was made in the middle of a UTF-8
+# character too, which left a broken character in the ignore file.
+testLongIgnoredLines(){
+    local xs
+    local ys
+    local e_acute
+    xs=$(printf '%188s' ''|tr ' ' x)
+    ys=$(printf '%189s' ''|tr ' ' y)
+    e_acute=$(printf '\303\251')
+    {
+        # the character is the 199th and the 200th byte: it is kept
+        echo "succ""esful $xs$e_acute the rest of the first"
+        # it is the 200th and the 201st byte: it is left out
+        echo "succ""esful $ys$e_acute the rest of the second"
+    } >$TEMP/work/1.txt
+    cd $TEMP
+    $RUN -W work/1.txt 2>/dev/null
+    assertSame 'Saving failed.' 0 $?
+    {
+        printf 'work/1.txt\tsucc''esful\tsucc''esful %s%s\n' "$xs" "$e_acute"
+        printf 'work/1.txt\tsucc''esful\tsucc''esful %s\n' "$ys"
+    } >$TEMP/long.expected
+    diff $TEMP/long.expected .misspell-fixer.ignore.lines >/dev/null
+    assertTrue 'The saved texts are not the expected ones.' $?
+
+    # a change after the saved part of the line does not matter
+    {
+        echo "succ""esful $xs$e_acute another rest"
+        echo "succ""esful $ys$e_acute another rest too"
+    } >work/1.txt
+    $RUN work/1.txt 2>/dev/null
+    assertSame 'A change after the saved part lost the entry.' 0 $?
+    # a change in the saved part does
+    echo "succ""esful ${xs}w$e_acute the rest" >work/1.txt
+    $RUN work/1.txt 2>/dev/null
+    assertSame 'A changed line is still ignored.' 1 $?
+    cd -
+    rm $TEMP/.misspell-fixer.ignore.lines $TEMP/long.expected
+    rm $TEMP/work/1.txt
+}
+
 # A file of the ignored lines with the line ends of Windows (git can
 # check it out like that): none of its entries matched.
 testIgnoredLinesWithWindowsLineEnds(){
@@ -1920,6 +1962,7 @@ suite(){
     suite_addTest testFileNameOfAnotherEncoding
     suite_addTest testParallelSearchKeepsTheMatches
     suite_addTest testLocaleDoesNotChangeTheWords
+    suite_addTest testLongIgnoredLines
     suite_addTest testIgnoredLinesWithWindowsLineEnds
     suite_addTest testSavingAfterALineWithoutNewline
     suite_addTest testSavingIntoAMissingDirectoryFails
