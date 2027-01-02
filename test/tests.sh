@@ -2078,7 +2078,9 @@ testParallelMakeKeepsTheRules(){
     cp -a Makefile util dict rules $TEMP/make/
     set +f
     touch $TEMP/make/dict/*.dict
-    (cd $TEMP/make && MAKEFLAGS='' make -j 8 all >/dev/null 2>&1)
+    # (The coverage run has an empty environment, where the PATH is only
+    # a variable of the shell: make needs it to find its commands.)
+    (cd $TEMP/make && PATH=$PATH MAKEFLAGS='' make -j 8 all >/dev/null 2>&1)
     assertSame 'The parallel make failed.' 0 $?
     for rules in rules/*.sed; do
         cmp -s $rules $TEMP/make/$rules
