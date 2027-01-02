@@ -31,6 +31,8 @@ function initialise_variables {
     export bash_arg=''
     file_listing_failed=0
     search_failed=0
+    # The exit code of an error which is found in the middle of the run.
+    error_code=0
     help_shown=0
 
     export opt_gitignore=0

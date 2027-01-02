@@ -61,6 +61,10 @@ then
     then
         retval=109
     fi
+    if [[ $error_code != 0 ]]
+    then
+        retval=$error_code
+    fi
     if [[ $opt_debug = 1 ]]
     then
         set +x

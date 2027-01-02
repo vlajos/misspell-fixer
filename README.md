@@ -123,7 +123,7 @@ Manual editing of the ignore files can work around this limitation.
 * `100+` Errors (invalid, missing, or conflicting options and arguments; no temporary directory; the named grep is not available)
 * `108` Not every target file could be listed (a missing or an unreadable target for example). The files which were listed are still processed
 * `109` Not every target file could be searched (an unreadable file, or a failing grep for example). What was found is still processed
-* `110` The ignore file of the patterns has a pattern which the grep does not accept
+* `110` An ignore file can not be used: the file of the patterns has a pattern which the grep does not accept, or `-W` can not write the file of the ignored lines
 
 ### Usage Examples
 

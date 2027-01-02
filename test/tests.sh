@@ -1093,6 +1093,20 @@ testFailingFindIsReported(){
     assertTrue 'The listed files were not fixed.' $?
 }
 
+# -W ended with 0 when it could not write its file (in a directory
+# which is not there for example), so nothing was saved, without a sign
+# in the exit code.
+testSavingIntoAMissingDirectoryFails(){
+    printf 'succ''esful\n' >$TEMP/work/1.txt
+    cd $TEMP
+    TMP=$($RUN -W -w missing-directory/ignore work/1.txt 2>&1)
+    assertSame 'The failing save is not in the exit code.' 110 $?
+    cd -
+    echo "$TMP"|grep -q 'missing-directory/ignore.lines can not be written'
+    assertTrue "The failing save was not told: $TMP" $?
+    rm $TEMP/work/1.txt
+}
+
 # The file was moved to its backup, then the fixed one was moved to its
 # place: a run which was stopped between the two left the file only as
 # its backup. Now the backup is a copy, and there is one move. The stub
@@ -1877,6 +1891,7 @@ suite(){
     suite_addTest testFileNameOfAnotherEncoding
     suite_addTest testParallelSearchKeepsTheMatches
     suite_addTest testLocaleDoesNotChangeTheWords
+    suite_addTest testSavingIntoAMissingDirectoryFails
     suite_addTest testFailingMoveKeepsTheFile
     suite_addTest testIgnoreFileInADirectoryIsNotFixed
     suite_addTest testIgnoredTypoWithAnotherTypoInIt

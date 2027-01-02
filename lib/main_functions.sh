@@ -577,8 +577,13 @@ function iterate_through_targets {
                 "$opt_ignored_lines_filename"\
                 <"$iteration_tmp_file.matches.all"\
                 >"$iteration_tmp_file.new_entries"
-            cat "$iteration_tmp_file.new_entries"\
+            if ! cat "$iteration_tmp_file.new_entries"\
                 >>"$opt_ignored_lines_filename"
+            then
+                warning "!! $opt_ignored_lines_filename can not be written"\
+                    "(see the message above), so nothing was saved."
+                error_code=110
+            fi
             rm "$iteration_tmp_file.new_entries"
         else
             iterate_through_prefiltered_files\
