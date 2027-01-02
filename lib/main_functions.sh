@@ -577,6 +577,13 @@ function iterate_through_targets {
                 "$opt_ignored_lines_filename"\
                 <"$iteration_tmp_file.matches.all"\
                 >"$iteration_tmp_file.new_entries"
+            if [[ -s $opt_ignored_lines_filename &&\
+                -n $(tail -c 1 "$opt_ignored_lines_filename") ]]
+            then
+                # Its last line has no newline at its end: the first new
+                # entry would be the rest of that line.
+                echo >>"$opt_ignored_lines_filename"
+            fi
             if ! cat "$iteration_tmp_file.new_entries"\
                 >>"$opt_ignored_lines_filename"
             then

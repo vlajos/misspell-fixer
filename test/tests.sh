@@ -1093,6 +1093,22 @@ testFailingFindIsReported(){
     assertTrue 'The listed files were not fixed.' $?
 }
 
+# A file of the ignored lines which has no newline at its end (it was
+# edited by hand): the first new entry of -W was written after the last
+# line, as its rest, so both of them were lost.
+testSavingAfterALineWithoutNewline(){
+    printf 'succ''esful\n' >$TEMP/work/1.txt
+    printf 'other\tentry\tof a line' >$TEMP/.misspell-fixer.ignore.lines
+    cd $TEMP
+    $RUN -W work/1.txt 2>/dev/null
+    assertSame 'Saving failed.' 0 $?
+    cd -
+    assertSame 'The entries are not on lines of their own.'\
+        "$(printf 'other\tentry\tof a line\nwork/1.txt\tsucc''esful\tsucc''esful')"\
+        "$(cat $TEMP/.misspell-fixer.ignore.lines)"
+    rm $TEMP/.misspell-fixer.ignore.lines $TEMP/work/1.txt
+}
+
 # -W ended with 0 when it could not write its file (in a directory
 # which is not there for example), so nothing was saved, without a sign
 # in the exit code.
@@ -1891,6 +1907,7 @@ suite(){
     suite_addTest testFileNameOfAnotherEncoding
     suite_addTest testParallelSearchKeepsTheMatches
     suite_addTest testLocaleDoesNotChangeTheWords
+    suite_addTest testSavingAfterALineWithoutNewline
     suite_addTest testSavingIntoAMissingDirectoryFails
     suite_addTest testFailingMoveKeepsTheFile
     suite_addTest testIgnoreFileInADirectoryIsNotFixed
