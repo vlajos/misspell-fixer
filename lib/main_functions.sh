@@ -791,13 +791,25 @@ function decorate_one_iteration {
                 # A backup which is there already is kept: it is from an
                 # earlier iteration or from an earlier run, so it is
                 # older than the file is now.
+                # The backup is a copy: the file itself stays at its
+                # place until the fixed one gets there in one step, so a
+                # run which is stopped here does not leave the file
+                # only as its backup.
                 if [[ -e $filename.BAK || -L $filename.BAK ]]; then
                     verbose "the backup is there already, it is kept"
-                else
-                    mv -n "$filename" "$filename.BAK"
+                elif ! cp -a "$filename" "$filename.BAK"; then
+                    warning "!! No backup could be made of $filename,"\
+                        "so it is left as it was."
+                    rm -f "$workfile"
+                    return 1
                 fi
             fi
-            mv "$workfile" "$filename"
+            if ! mv "$workfile" "$filename"; then
+                warning "!! $filename could not be replaced,"\
+                    "so it is left as it was."
+                rm -f "$workfile"
+                return 1
+            fi
         else
             rm "$workfile"
         fi

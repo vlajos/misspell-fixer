@@ -1093,6 +1093,43 @@ testFailingFindIsReported(){
     assertTrue 'The listed files were not fixed.' $?
 }
 
+# The file was moved to its backup, then the fixed one was moved to its
+# place: a run which was stopped between the two left the file only as
+# its backup. Now the backup is a copy, and there is one move. The stub
+# mv fails on every move which puts a file to the place of another one,
+# as a run stopped at that point.
+testFailingMoveKeepsTheFile(){
+    local options
+    mkdir $TEMP/failing-mv
+    {
+        echo '#!/bin/bash'
+        echo 'if [[ $1 = -n ]]; then'
+        echo '    exec "$REAL_MV" "$@"'
+        echo 'fi'
+        echo 'exit 1'
+    } >$TEMP/failing-mv/mv
+    chmod +x $TEMP/failing-mv/mv
+    export REAL_MV
+    REAL_MV=$(command -v mv)
+    for options in -r -rs -frv; do
+        printf 'succ''esful\n' >$TEMP/work/1.txt
+        cd $TEMP
+        PATH=$TEMP/failing-mv:$PATH $RUN $options work/1.txt >/dev/null 2>&1
+        assertSame "The failing move is not in the exit code ($options)."\
+            1 $?
+        cd -
+        assertSame "The file is not there as it was ($options)."\
+            'succ''esful' "$(cat $TEMP/work/1.txt 2>&1)"
+        assertSame "The backup is not the copy of the file ($options)."\
+            'succ''esful' "$(cat $TEMP/work/1.txt.BAK 2>&1)"
+        rm -f $TEMP/work/1.txt.BAK
+        assertSame "Something was left next to the file ($options)."\
+            '1.txt' "$(cd $TEMP/work && ls|grep '^1\.'|tr '\n' ' '|sed -e 's/ $//')"
+    done
+    unset REAL_MV
+    rm -r $TEMP/failing-mv $TEMP/work/1.txt
+}
+
 # An ignore file given with a directory (-w conf/ignore): the real run
 # did not skip it, so it fixed the saved typos in the ignore file
 # itself, and the next run fixed the typo which was ignored before.
@@ -1840,6 +1877,7 @@ suite(){
     suite_addTest testFileNameOfAnotherEncoding
     suite_addTest testParallelSearchKeepsTheMatches
     suite_addTest testLocaleDoesNotChangeTheWords
+    suite_addTest testFailingMoveKeepsTheFile
     suite_addTest testIgnoreFileInADirectoryIsNotFixed
     suite_addTest testIgnoredTypoWithAnotherTypoInIt
     suite_addTest testGrepWithShortOptionsOnly
