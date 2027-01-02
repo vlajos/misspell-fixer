@@ -125,17 +125,39 @@ function prefilter_progress_dots {
     done
 }
 
+# Runs the grep on the listed files, 100 files at once. The parallel
+# greps (-P) must not write into the same output: a grep writes whole
+# blocks and not whole lines, so the records of one grep were cut by the
+# records of another one, and the files of the cut records were not
+# fixed. Each of them writes into a file of its own.
 function grep_file_list {
     local file_list=$1
     shift
+    if [[ -z $cmd_part_parallelism ]]; then
+        xargs\
+            <"$file_list"\
+            -0\
+            -n 100\
+            "$GREP"\
+                "${grep_match_options[@]}"\
+                "$@"
+        return
+    fi
+    local outputs
+    outputs=$(mktemp -d "$tmpfile.grep.XXXXXX")
+    # (A process id can be used again, but not by two greps running at
+    # the same time, so the output is appended.)
     xargs\
         <"$file_list"\
         -0\
         $cmd_part_parallelism\
         -n 100\
-        "$GREP"\
-            "${grep_match_options[@]}"\
-            "$@"
+        bash -c 'outputs=$1; shift; "$@" >>"$outputs/$$"' _ "$outputs"\
+            "$GREP"\
+                "${grep_match_options[@]}"\
+                "$@"
+    find "$outputs" -type f -exec cat {} +
+    rm -rf "$outputs"
 }
 
 function narrow_rules_to_vocabulary {

@@ -1093,6 +1093,37 @@ testFailingFindIsReported(){
     assertTrue 'The listed files were not fixed.' $?
 }
 
+# The parallel greps (-P, -f) wrote into the same output, and cut the
+# records of each other, so a part of the files stayed as it was. It
+# needs more than 100 files (so more than one grep), and more output
+# from a grep than what it writes at once. -W saves what the search
+# found, so every match has to be there, as it is.
+testParallelSearchKeepsTheMatches(){
+    local dir=parallel/a_long_name_to_have_long_records_in_the_match_list
+    local files=300
+    local lines=40
+    mkdir -p $TEMP/$dir
+    cd $TEMP
+    awk -v dir=$dir -v files=$files -v lines=$lines 'BEGIN {
+        for (f = 1; f <= files; f++) {
+            file = dir "/file_" f ".txt"
+            for (l = 1; l <= lines; l++) {
+                print "succ""esful line " l >file
+                print file "\tsucc""esful\tsucc""esful line " l
+            }
+            close(file)
+        }
+    }' | LC_ALL=C sort >$TEMP/parallel.expected
+    $RUN -W -P 8 parallel 2>/dev/null
+    assertSame 'Saving failed.' 0 $?
+    LC_ALL=C sort .misspell-fixer.ignore.lines >$TEMP/parallel.saved
+    cd -
+    TMP=$(diff $TEMP/parallel.expected $TEMP/parallel.saved|grep -c '^[<>]')
+    assertSame 'The saved matches differ from the expected ones.' 0 "$TMP"
+    rm -r $TEMP/parallel $TEMP/parallel.expected $TEMP/parallel.saved
+    rm $TEMP/.misspell-fixer.ignore.lines
+}
+
 # A file name which is not valid UTF-8 (a Latin-1 one for example): an
 # ugrep read the list of the matches as a binary file because of it, so
 # the run fixed nothing at all, and said that everything was fine.
@@ -1653,6 +1684,7 @@ suite(){
     suite_addTest testFailingFindIsReported
     suite_addTest testNewlineInFileNames
     suite_addTest testFileNameOfAnotherEncoding
+    suite_addTest testParallelSearchKeepsTheMatches
     suite_addTest testWordsAtTheEndsOfTheFilesNarrowed
     suite_addTest testPatternsWithPunctuationNarrowed
     suite_addTest testWordsOfTheResolvedContradictions
